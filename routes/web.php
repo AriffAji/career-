@@ -1,0 +1,47 @@
+<?php
+
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ImportController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+
+    Route::get('/lupa-password', [PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/lupa-password', [PasswordResetController::class, 'email'])->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'form'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])->name('password.update');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/', fn () => redirect()->route('dashboard'));
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('/akun/password', [PasswordController::class, 'edit'])->name('account.password');
+    Route::put('/akun/password', [PasswordController::class, 'update'])->name('account.password.update');
+
+    Route::get('/pegawai', [EmployeeController::class, 'index'])->name('employees.index');
+    Route::get('/pegawai/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
+
+    Route::get('/pegawai', [EmployeeController::class, 'index'])->name('employees.index');
+    Route::get('/pegawai/tambah', [EmployeeController::class, 'create'])->name('employees.create');
+    Route::post('/pegawai', [EmployeeController::class, 'store'])->name('employees.store');
+    Route::get('/pegawai/{employee}', [EmployeeController::class, 'show'])->whereNumber('employee')->name('employees.show');
+
+    Route::get('/impor-pegawai', [ImportController::class, 'index'])->name('imports.index');
+    Route::post('/impor-pegawai', [ImportController::class, 'store'])->name('imports.store');
+    Route::get('/impor-pegawai/{batch}/mapping', [ImportController::class, 'mapping'])->whereNumber('batch')->name('imports.mapping');
+    Route::post('/impor-pegawai/{batch}/mapping', [ImportController::class, 'saveMapping'])->whereNumber('batch')->name('imports.mapping.save');
+    Route::get('/impor-pegawai/{batch}/preview', [ImportController::class, 'preview'])->whereNumber('batch')->name('imports.preview');
+    Route::post('/impor-pegawai/{batch}/batal', [ImportController::class, 'cancel'])->whereNumber('batch')->name('imports.cancel');
+
+
+    });
+
+

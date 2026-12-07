@@ -1,0 +1,51 @@
+C:\laragon\www\career-si
+λ php artisan test --filter=EmployeeImportUploadTest
+
+   PASS  Tests\Feature\EmployeeImportUploadTest
+  ✓ guest is redirected                                                                                                                                                                                                                0.55s
+  ✓ upload page opens                                                                                                                                                                                                                  0.09s
+  ✓ valid file creates batch and redirects to mapping                                                                                                                                                                                  0.18s
+  ✓ stored file does not use original name                                                                                                                                                                                             0.05s
+  ✓ upload does not touch employees                                                                                                                                                                                                    0.07s
+  ✓ non excel file is rejected                                                                                                                                                                                                         0.05s
+  ✓ corrupt excel is rejected and not stored                                                                                                                                                                                           0.05s
+  ✓ empty file is rejected                                                                                                                                                                                                             0.07s
+  ✓ header row can be moved                                                                                                                                                                                                            0.13s
+  ✓ mapping is suggested from header names                                                                                                                                                                                             0.04s
+  ✓ valid mapping is saved and shows preview                                                                                                                                                                                           0.12s
+  ✓ mapping requires nip and name                                                                                                                                                                                                      0.08s
+  ✓ same excel column cannot be used twice                                                                                                                                                                                             0.09s
+  ✓ preview shows only first 10 rows                                                                                                                                                                                                   0.09s
+  ✓ preview without mapping redirects to mapping                                                                                                                                                                                       0.05s
+  ✓ preview flags invalid nip and date                                                                                                                                                                                                 0.04s
+  ✓ cancel marks batch and deletes file                                                                                                                                                                                                0.08s
+  ✓ excel value helpers                                                                                                                                                                                                                0.03s
+
+  Tests:    18 passed (77 assertions)
+  Duration: 2.44s
+
+
+C:\laragon\www\career-si
+λ php artisan test
+
+   PASS  Tests\Unit\ExampleTest
+  ✓ that true is true
+
+   PASS  Tests\Feature\EmployeeCreateTest
+  ✓ guest cannot open or submit form                                                                                                                                                                                                   0.46s
+  ✓ form page opens                                                                                                                                                                                                                    0.36s
+  ✓ valid data is saved with initial rank history                                                                                                                                                                                      0.05s
+  ✓ redirects to detail page after save                                                                                                                                                                                                0.03s
+  ✓ duplicate nip is rejected                                                                                                                                                                                                          0.03s
+  ✓ nip with spaces is normalized                                                                                                                                                                                                      0.03s
+  ✓ invalid nip is rejected                                                                                                                                                                                                            0.03s
+  ✓ name is required                                                                                                                                                                                                                   0.03s
+  ✓ minimal data is saved and flagged incomplete                                                                                                                                                                                       0.03s
+  ✓ pns tmt cannot be before cpns tmt                                                                                                                                                                                                  0.03s
+  ✓ rank tmt required when grade given                                                                                                                                                                                                 0.03s
+  ✓ future birth date and bad references are rejected                                                                                                                                                                                  0.03s
+  ✓ old input is kept when validation fails                                                                                                                                                                                            0.03s
+
+
+
+Hari ke (9)

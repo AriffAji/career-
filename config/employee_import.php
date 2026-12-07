@@ -1,0 +1,45 @@
+<?php
+
+return [
+    'max_file_kb' => 10240,
+    'preview_rows' => 10,
+
+    // Kolom tujuan. 'aliases' adalah nama header Excel (tanpa spasi/simbol, huruf kecil)
+    // yang dikenali otomatis. Ubah sesuai header Excel Anda yang sebenarnya.
+    'fields' => [
+        'nip' => ['label' => 'NIP', 'required' => true, 'type' => 'nip',
+            'aliases' => ['nip', 'nipbaru', 'nip18', 'nomorindukpegawai']],
+        'full_name' => ['label' => 'Nama lengkap', 'required' => true, 'type' => 'text',
+            'aliases' => ['nama', 'namalengkap', 'namapegawai']],
+        'birth_place' => ['label' => 'Tempat lahir', 'required' => false, 'type' => 'text',
+            'aliases' => ['tempatlahir', 'tmptlahir']],
+        'birth_date' => ['label' => 'Tanggal lahir', 'required' => false, 'type' => 'date',
+            'aliases' => ['tanggallahir', 'tgllahir']],
+        'cpns_tmt' => ['label' => 'TMT CPNS', 'required' => false, 'type' => 'date',
+            'aliases' => ['tmtcpns']],
+        'pns_tmt' => ['label' => 'TMT PNS', 'required' => false, 'type' => 'date',
+            'aliases' => ['tmtpns']],
+        'rank_name' => ['label' => 'Pangkat', 'required' => false, 'type' => 'text',
+            'aliases' => ['pangkat', 'namapangkat']],
+        'grade' => ['label' => 'Golongan ruang', 'required' => false, 'type' => 'text',
+            'aliases' => ['golongan', 'golru', 'golonganruang', 'gol']],
+        'rank_tmt' => ['label' => 'TMT pangkat', 'required' => false, 'type' => 'date',
+            'aliases' => ['tmtpangkat', 'tmtgolongan', 'tmtgol']],
+        'service_years' => ['label' => 'Masa kerja (tahun)', 'required' => false, 'type' => 'text',
+            'aliases' => ['masakerjatahun', 'mkgtahun', 'mktahun']],
+        'service_months' => ['label' => 'Masa kerja (bulan)', 'required' => false, 'type' => 'text',
+            'aliases' => ['masakerjabulan', 'mkgbulan', 'mkbulan']],
+        'unit_name' => ['label' => 'Unit kerja', 'required' => false, 'type' => 'text',
+            'aliases' => ['unitkerja', 'unit', 'satker', 'satuankerja']],
+        'department_name' => ['label' => 'Jurusan', 'required' => false, 'type' => 'text',
+            'aliases' => ['jurusan']],
+        'position_name' => ['label' => 'Jabatan', 'required' => false, 'type' => 'text',
+            'aliases' => ['jabatan', 'namajabatan']],
+        'position_level' => ['label' => 'Jenjang jabatan', 'required' => false, 'type' => 'text',
+            'aliases' => ['jenjang', 'jenjangjabatan']],
+        'employment_status' => ['label' => 'Status pegawai', 'required' => false, 'type' => 'text',
+            'aliases' => ['status', 'statuspegawai', 'statuskepegawaian']],
+        'retirement_date' => ['label' => 'Tanggal pensiun', 'required' => false, 'type' => 'date',
+            'aliases' => ['tanggalpensiun', 'tmtpensiun', 'tglpensiun']],
+    ],
+];
