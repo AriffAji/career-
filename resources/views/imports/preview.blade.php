@@ -2,6 +2,9 @@
 @section('title', 'Preview Impor')
 @section('content')
 <x-page-header title="Preview Impor" subtitle="Langkah 3 dari 3: periksa isi file sebelum divalidasi." />
+@error('file')
+    <div class="mb-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">{{ $message }}</div>
+@enderror
 
 <p class="text-sm text-slate-600 mb-1">
     File: <strong>{{ $batch->file_name }}</strong> · sekitar {{ $total }} baris data · menampilkan {{ count($rows) }} baris pertama
@@ -46,8 +49,12 @@
 
 <div class="flex flex-wrap gap-2 items-center">
     <a href="{{ route('imports.mapping', $batch) }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">Ubah mapping</a>
-    <button disabled class="rounded-lg bg-slate-300 text-white px-4 py-2 text-sm cursor-not-allowed"
-            title="Tersedia di Hari 10">Lanjut ke validasi (Hari 10)</button>
+    <form method="POST" action="{{ route('imports.validate', $batch) }}">
+        @csrf
+        <button class="bg-slate-800 hover:bg-slate-900 text-white rounded-lg px-4 py-2 text-sm font-medium">
+            Validasi seluruh file
+        </button>
+    </form>
     <form method="POST" action="{{ route('imports.cancel', $batch) }}"
           onsubmit="return confirm('Batalkan impor ini? File yang diunggah akan dihapus.')">
         @csrf

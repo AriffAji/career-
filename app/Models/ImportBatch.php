@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ImportBatch extends Model
 {
     public const STATUS_PREVIEW = 'preview';
+    public const STATUS_VALIDATED = 'tervalidasi';
     public const STATUS_CANCELLED = 'dibatalkan';
 
     protected $fillable = [
@@ -22,8 +24,18 @@ class ImportBatch extends Model
         ];
     }
 
+    // public function isOpen(): bool
+    // {
+    //     return $this->status === self::STATUS_PREVIEW;
+    // }
+
+    public function stagingRows(): HasMany
+    {
+        return $this->hasMany(ImportStagingRow::class);
+    }
+
     public function isOpen(): bool
     {
-        return $this->status === self::STATUS_PREVIEW;
+        return in_array($this->status, [self::STATUS_PREVIEW, self::STATUS_VALIDATED], true);
     }
 }

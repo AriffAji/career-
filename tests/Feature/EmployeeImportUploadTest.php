@@ -12,16 +12,17 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Tests\Concerns\UsesTempStorage;
 use Tests\TestCase;
+use Illuminate\Support\Facades\Auth;
 
 class EmployeeImportUploadTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, UsesTempStorage;
 
     protected function setUp(): void
     {
         parent::setUp();
-        Storage::fake('local');
         $this->actingAs(User::factory()->create());
     }
 
@@ -53,7 +54,7 @@ class EmployeeImportUploadTest extends TestCase
 
     public function test_guest_is_redirected(): void
     {
-        auth()->logout();
+        Auth::logout();
 
         $this->get('/impor-pegawai')->assertRedirect('/login');
         $this->post('/impor-pegawai')->assertRedirect('/login');
@@ -74,7 +75,7 @@ class EmployeeImportUploadTest extends TestCase
         $this->assertSame('preview', $batch->status);
         $this->assertSame(5, $batch->total_rows);
         $this->assertSame(64, strlen($batch->file_hash));
-        Storage::disk('local')->assertExists($batch->stored_path);
+        $this->assertTrue(Storage::disk('local')->exists($batch->stored_path));
     }
 
     public function test_stored_file_does_not_use_original_name(): void
@@ -222,7 +223,7 @@ class EmployeeImportUploadTest extends TestCase
         $this->post(route('imports.cancel', $batch))->assertRedirect(route('imports.index'));
 
         $this->assertSame('dibatalkan', $batch->fresh()->status);
-        Storage::disk('local')->assertMissing($batch->stored_path);
+        $this->assertFalse(Storage::disk('local')->exists($batch->stored_path));
         $this->get(route('imports.mapping', $batch))->assertRedirect(route('imports.index'));
     }
 

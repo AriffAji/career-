@@ -3,6 +3,9 @@
 return [
     'max_file_kb' => 10240,
     'preview_rows' => 10,
+    'max_rows' => 5000,
+    'report_per_page' => 25,
+    'calculation_fields' => ['cpns_tmt', 'pns_tmt', 'rank_name', 'grade', 'rank_tmt', 'birth_date', 'retirement_date'],
 
     // Kolom tujuan. 'aliases' adalah nama header Excel (tanpa spasi/simbol, huruf kecil)
     // yang dikenali otomatis. Ubah sesuai header Excel Anda yang sebenarnya.
@@ -25,9 +28,9 @@ return [
             'aliases' => ['golongan', 'golru', 'golonganruang', 'gol']],
         'rank_tmt' => ['label' => 'TMT pangkat', 'required' => false, 'type' => 'date',
             'aliases' => ['tmtpangkat', 'tmtgolongan', 'tmtgol']],
-        'service_years' => ['label' => 'Masa kerja (tahun)', 'required' => false, 'type' => 'text',
+        'service_years' => ['label' => 'Masa kerja (tahun)', 'required' => false, 'type' => 'int',
             'aliases' => ['masakerjatahun', 'mkgtahun', 'mktahun']],
-        'service_months' => ['label' => 'Masa kerja (bulan)', 'required' => false, 'type' => 'text',
+        'service_months' => ['label' => 'Masa kerja (bulan)', 'required' => false, 'type' => 'int',
             'aliases' => ['masakerjabulan', 'mkgbulan', 'mkbulan']],
         'unit_name' => ['label' => 'Unit kerja', 'required' => false, 'type' => 'text',
             'aliases' => ['unitkerja', 'unit', 'satker', 'satuankerja']],

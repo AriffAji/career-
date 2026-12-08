@@ -41,7 +41,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/impor-pegawai/{batch}/preview', [ImportController::class, 'preview'])->whereNumber('batch')->name('imports.preview');
     Route::post('/impor-pegawai/{batch}/batal', [ImportController::class, 'cancel'])->whereNumber('batch')->name('imports.cancel');
 
-
+    Route::post('/impor-pegawai/{batch}/validasi', [ImportController::class, 'validateBatch'])->whereNumber('batch')->name('imports.validate');
+    Route::get('/impor-pegawai/{batch}/laporan', [ImportController::class, 'report'])->whereNumber('batch')->name('imports.report');
+    Route::get('/impor-pegawai/{batch}/laporan-kesalahan', [ImportController::class, 'errorReport'])->whereNumber('batch')->name('imports.errors');
     });
 
 

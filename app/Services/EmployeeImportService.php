@@ -46,12 +46,13 @@ class EmployeeImportService
     }
 
     /**
+     * @param  int|null  $dataRows  jumlah baris data yang dibaca; null = semua baris
      * @return array{headers: array<int,string>, rows: array<int,array>, total: int}
      */
-    public function readSheet(ImportBatch $batch, int $dataRows): array
+    public function readSheet(ImportBatch $batch, ?int $dataRows): array
     {
         $path = Storage::disk(self::DISK)->path($batch->stored_path);
-        $lastRow = $batch->header_row + $dataRows;
+        $lastRow = $dataRows === null ? PHP_INT_MAX : $batch->header_row + $dataRows;
 
         try {
             $reader = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
@@ -64,6 +65,10 @@ class EmployeeImportService
 
             $info = $reader->listWorksheetInfo($path);
             $total = max(0, (int) ($info[0]['totalRows'] ?? 0) - $batch->header_row);
+
+            if ($dataRows === null && $total > config('employee_import.max_rows')) {
+                throw new ImportException('File terlalu besar (maksimal '.config('employee_import.max_rows').' baris data). Pecah menjadi beberapa file.');
+            }
 
             $reader->setReadFilter(new class($lastRow) implements IReadFilter {
                 public function __construct(private int $lastRow) {}
@@ -181,6 +186,7 @@ class EmployeeImportService
     public function cancel(ImportBatch $batch): void
     {
         Storage::disk(self::DISK)->delete($batch->stored_path);
+        $batch->stagingRows()->delete();
         $batch->update(['status' => ImportBatch::STATUS_CANCELLED]);
     }
 }
