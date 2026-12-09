@@ -38,7 +38,10 @@ class EmployeeController extends Controller
     {
         $employee->load(['organizationalUnit', 'department', 'rankHistories']);
 
-        return view('employees.show', compact('employee'));
+        return view('employees.show', [
+            'employee' => $employee,
+            'pendingFlags' => $employee->changeFlags()->where('status', 'menunggu')->count(),
+        ]);
     }
 
     public function create()

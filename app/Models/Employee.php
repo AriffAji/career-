@@ -73,4 +73,9 @@ class Employee extends Model
     {
         return is_null($this->pns_tmt) || blank($this->grade) || is_null($this->rank_tmt);
     }
+
+    public function changeFlags(): HasMany
+    {
+        return $this->hasMany(EmployeeChangeFlag::class);
+    }
 }

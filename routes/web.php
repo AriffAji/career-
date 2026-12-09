@@ -3,8 +3,9 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetController;
-use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\ChangeFlagController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ImportController;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +45,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/impor-pegawai/{batch}/validasi', [ImportController::class, 'validateBatch'])->whereNumber('batch')->name('imports.validate');
     Route::get('/impor-pegawai/{batch}/laporan', [ImportController::class, 'report'])->whereNumber('batch')->name('imports.report');
     Route::get('/impor-pegawai/{batch}/laporan-kesalahan', [ImportController::class, 'errorReport'])->whereNumber('batch')->name('imports.errors');
-    });
+
+    Route::get('/impor-pegawai/{batch}/konfirmasi', [ImportController::class, 'confirm'])->whereNumber('batch')->name('imports.confirm');
+    Route::post('/impor-pegawai/{batch}/sinkronisasi', [ImportController::class, 'sync'])->whereNumber('batch')->name('imports.sync');
+    Route::get('/impor-pegawai/{batch}/hasil', [ImportController::class, 'result'])->whereNumber('batch')->name('imports.result');
+
+    Route::get('/perubahan-data', [ChangeFlagController::class, 'index'])->name('flags.index');
+    Route::post('/perubahan-data/{flag}/tinjau', [ChangeFlagController::class, 'review'])->whereNumber('flag')->name('flags.review');
+});
 
 

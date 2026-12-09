@@ -4,6 +4,12 @@
 <x-page-header :title="$employee->full_name" subtitle="Detail pegawai. Profil dan timeline karier lengkap menyusul di Hari 12 dan 13." />
 
 <a href="{{ route('employees.index') }}" class="inline-block mb-4 text-sm text-slate-600 hover:underline">&larr; Kembali ke daftar</a>
+@if ($pendingFlags > 0)
+    <div class="mb-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3">
+        Ada {{ $pendingFlags }} perubahan data dari impor yang memengaruhi perhitungan dan belum ditinjau.
+        <a href="{{ route('flags.index', ['employee' => $employee->id]) }}" class="underline">Lihat</a>
+    </div>
+@endif
 
 @php
     $fmt = fn ($d) => $d?->format('d-m-Y') ?? '-';

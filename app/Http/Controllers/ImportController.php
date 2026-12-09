@@ -11,6 +11,10 @@ use App\Services\ImportValidationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Http\Requests\SyncImportRequest;
+use App\Models\EmployeeChangeFlag;
+use App\Services\ImportSyncService;
+use Throwable;
 
 class ImportController extends Controller
 {
@@ -20,6 +24,7 @@ class ImportController extends Controller
     {
         return view('imports.index', [
             'batches' => ImportBatch::latest()->limit(10)->get(),
+            'pendingFlags' => EmployeeChangeFlag::where('status', 'menunggu')->count(),
         ]);
     }
 
@@ -206,5 +211,73 @@ class ImportController extends Controller
             }
             fclose($out);
         }, 'laporan-kesalahan-impor-'.$batch->id.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+
+    public function confirm(ImportBatch $batch, ImportSyncService $sync)
+    {
+        if ($guard = $this->guardValidated($batch)) {
+            return $guard;
+        }
+
+        $calc = config('employee_import.calculation_fields');
+        $affectsCalculation = $batch->stagingRows()->where('result', 'berubah')->get(['changes'])
+            ->filter(fn ($r) => array_intersect(array_keys($r->changes ?? []), $calc))
+            ->count();
+
+        return view('imports.confirm', [
+            'batch' => $batch,
+            'pending' => $sync->pendingMasters($batch),
+            'affectsCalculation' => $affectsCalculation,
+        ]);
+    }
+
+    public function sync(SyncImportRequest $request, ImportBatch $batch, ImportSyncService $sync)
+    {
+        if ($guard = $this->guardValidated($batch)) {
+            return $guard;
+        }
+
+        try {
+            $sync->sync(
+                $batch,
+                $request->validated('create_units') ?? [],
+                $request->validated('create_departments') ?? []
+            );
+        } catch (ImportException $e) {
+            return redirect()->route('imports.confirm', $batch)->withErrors(['sync' => $e->getMessage()]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return redirect()->route('imports.confirm', $batch)
+                ->withErrors(['sync' => 'Sinkronisasi gagal dan dibatalkan. Tidak ada data yang berubah.']);
+        }
+
+        return redirect()->route('imports.result', $batch)->with('status', 'Sinkronisasi selesai.');
+    }
+
+    public function result(ImportBatch $batch)
+    {
+        if ($batch->status !== ImportBatch::STATUS_SYNCED) {
+            return redirect()->route('imports.index');
+        }
+
+        return view('imports.result', [
+            'batch' => $batch,
+            'summary' => $batch->summary ?? [],
+            'pendingFlags' => EmployeeChangeFlag::where('import_batch_id', $batch->id)->where('status', 'menunggu')->count(),
+        ]);
+    }
+
+    private function guardValidated(ImportBatch $batch)
+    {
+        if (! $batch->isOpen()) {
+            return redirect()->route('imports.index')->with('warning', 'Impor ini sudah tidak bisa diubah.');
+        }
+        if ($batch->status !== ImportBatch::STATUS_VALIDATED) {
+            return redirect()->route('imports.preview', $batch);
+        }
+
+        return null;
     }
 }

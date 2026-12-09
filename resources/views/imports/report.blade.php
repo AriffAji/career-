@@ -113,8 +113,8 @@
     @if ($batch->error_rows > 0)
         <a href="{{ route('imports.errors', $batch) }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">Unduh laporan kesalahan (CSV)</a>
     @endif
-    <button disabled class="rounded-lg bg-slate-300 text-white px-4 py-2 text-sm cursor-not-allowed"
-            title="Tersedia di Hari 11">Lanjut ke sinkronisasi (Hari 11)</button>
+    <a href="{{ route('imports.confirm', $batch) }}"
+   class="bg-slate-800 hover:bg-slate-900 text-white rounded-lg px-4 py-2 text-sm font-medium">Lanjut ke sinkronisasi</a>
     <form method="POST" action="{{ route('imports.cancel', $batch) }}"
           onsubmit="return confirm('Batalkan impor ini? File yang diunggah akan dihapus.')">
         @csrf

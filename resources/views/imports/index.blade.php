@@ -3,6 +3,13 @@
 @section('content')
 <x-page-header title="Impor Data Pegawai" subtitle="Langkah 1 dari 3: unggah file, petakan kolom, periksa preview." />
 
+@if ($pendingFlags > 0)
+    <a href="{{ route('flags.index') }}"
+       class="mb-4 inline-block rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-2">
+        {{ $pendingFlags }} perubahan data perlu ditinjau &rarr;
+    </a>
+@endif
+
 <a href="{{ route('employees.index') }}" class="inline-block mb-4 text-sm text-slate-600 hover:underline">&larr; Kembali ke daftar pegawai</a>
 
 <form method="POST" action="{{ route('imports.store') }}" enctype="multipart/form-data"
@@ -51,6 +58,8 @@
                         <td class="px-6 py-2 text-right">
                             @if ($item->isOpen())
                                 <a href="{{ route('imports.mapping', $item) }}" class="text-slate-700 hover:underline">Lanjutkan</a>
+                            @elseif ($item->status === 'tersinkron')
+                                <a href="{{ route('imports.result', $item) }}" class="text-slate-700 hover:underline">Lihat hasil</a>
                             @endif
                         </td>
                     </tr>

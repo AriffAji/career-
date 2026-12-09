@@ -276,7 +276,7 @@ class ImportValidationService
     }
 
     /** Hanya nilai yang terisi di Excel yang dibandingkan; sel kosong tidak menghapus data lama. */
-    private function diff(Employee $employee, array $data): array
+    public function diff(Employee $employee, array $data): array
     {
         $changes = [];
 
