@@ -15,16 +15,20 @@ class Employee extends Model
     public const STATUS_ACTIVE = 'aktif';
 
     public const STATUSES = [
-    'aktif' => 'Aktif',
-    'pensiun' => 'Pensiun',
-    'nonaktif' => 'Nonaktif',
+        'aktif' => 'Aktif',
+        'pensiun' => 'Pensiun',
+        'nonaktif' => 'Nonaktif',
     ];
 
+    public const GENDERS = ['L' => 'Laki-laki', 'P' => 'Perempuan'];
+
+    public const TYPES = ['PNS' => 'PNS', 'PPPK' => 'PPPK'];
+
     protected $fillable = [
-        'nip', 'full_name', 'birth_place', 'birth_date', 'cpns_tmt', 'pns_tmt',
+        'nip', 'full_name', 'birth_place', 'birth_date', 'gender', 'cpns_tmt', 'pns_tmt',
         'rank_name', 'grade', 'rank_tmt', 'service_years', 'service_months',
         'organizational_unit_id', 'department_id', 'position_name', 'position_level',
-        'employment_status', 'retirement_date', 'source', 'last_import_batch_id',
+        'employment_status', 'employment_type', 'retirement_date', 'source', 'last_import_batch_id',
     ];
 
     protected function casts(): array
@@ -53,6 +57,21 @@ class Employee extends Model
         return $this->hasMany(EmployeeRankHistory::class)->orderBy('effective_tmt');
     }
 
+    public function positionHistories(): HasMany
+    {
+        return $this->hasMany(EmployeePositionHistory::class)->orderBy('effective_tmt');
+    }
+
+    public function educations(): HasMany
+    {
+        return $this->hasMany(EmployeeEducation::class)->orderBy('graduation_year');
+    }
+
+    public function changeFlags(): HasMany
+    {
+        return $this->hasMany(EmployeeChangeFlag::class);
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('employment_status', self::STATUS_ACTIVE);
@@ -71,11 +90,9 @@ class Employee extends Model
 
     public function isIncomplete(): bool
     {
-        return is_null($this->pns_tmt) || blank($this->grade) || is_null($this->rank_tmt);
-    }
+        // PPPK tidak memiliki TMT PNS, jadi tidak dianggap kurang lengkap karenanya.
+        $needsPnsTmt = $this->employment_type !== 'PPPK';
 
-    public function changeFlags(): HasMany
-    {
-        return $this->hasMany(EmployeeChangeFlag::class);
+        return ($needsPnsTmt && is_null($this->pns_tmt)) || blank($this->grade) || is_null($this->rank_tmt);
     }
 }

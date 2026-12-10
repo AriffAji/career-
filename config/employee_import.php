@@ -5,10 +5,19 @@ return [
     'preview_rows' => 10,
     'max_rows' => 5000,
     'report_per_page' => 25,
-    'calculation_fields' => ['cpns_tmt', 'pns_tmt', 'rank_name', 'grade', 'rank_tmt', 'birth_date', 'retirement_date'],
 
-    // Kolom tujuan. 'aliases' adalah nama header Excel (tanpa spasi/simbol, huruf kecil)
-    // yang dikenali otomatis. Ubah sesuai header Excel Anda yang sebenarnya.
+    // Perubahan pada kolom ini ditandai "memengaruhi perhitungan" dan dicatat di employee_change_flags.
+    'calculation_fields' => [
+        'cpns_tmt', 'pns_tmt', 'rank_name', 'grade', 'rank_tmt',
+        'birth_date', 'retirement_date', 'employment_type',
+    ],
+
+    'education_levels' => ['SD', 'SMP', 'SMA', 'SMK', 'D1', 'D2', 'D3', 'D4', 'S1', 'S2', 'S3'],
+    'employment_types' => ['PNS', 'PPPK'],
+
+    // Kolom tujuan. 'aliases' = nama header Excel (huruf kecil, tanpa spasi/simbol) yang dikenali otomatis.
+    // Nama kolom database (mis. full_name -> fullname) otomatis dianggap alias juga.
+    // PENTING: employment_type harus di atas employment_status (header "employment_status" berisi PNS/PPPK).
     'fields' => [
         'nip' => ['label' => 'NIP', 'required' => true, 'type' => 'nip',
             'aliases' => ['nip', 'nipbaru', 'nip18', 'nomorindukpegawai']],
@@ -18,6 +27,8 @@ return [
             'aliases' => ['tempatlahir', 'tmptlahir']],
         'birth_date' => ['label' => 'Tanggal lahir', 'required' => false, 'type' => 'date',
             'aliases' => ['tanggallahir', 'tgllahir']],
+        'gender' => ['label' => 'Jenis kelamin', 'required' => false, 'type' => 'text',
+            'aliases' => ['jeniskelamin', 'jk', 'kelamin']],
         'cpns_tmt' => ['label' => 'TMT CPNS', 'required' => false, 'type' => 'date',
             'aliases' => ['tmtcpns']],
         'pns_tmt' => ['label' => 'TMT PNS', 'required' => false, 'type' => 'date',
@@ -28,21 +39,35 @@ return [
             'aliases' => ['golongan', 'golru', 'golonganruang', 'gol']],
         'rank_tmt' => ['label' => 'TMT pangkat', 'required' => false, 'type' => 'date',
             'aliases' => ['tmtpangkat', 'tmtgolongan', 'tmtgol']],
-        'service_years' => ['label' => 'Masa kerja (tahun)', 'required' => false, 'type' => 'int',
+        'service_years' => ['label' => 'Masa kerja (tahun)', 'required' => false, 'type' => 'int', 'min' => 0, 'max' => 60,
             'aliases' => ['masakerjatahun', 'mkgtahun', 'mktahun']],
-        'service_months' => ['label' => 'Masa kerja (bulan)', 'required' => false, 'type' => 'int',
-            'aliases' => ['masakerjabulan', 'mkgbulan', 'mkbulan']],
+        'service_months' => ['label' => 'Masa kerja (bulan)', 'required' => false, 'type' => 'int', 'min' => 0, 'max' => 11,
+            'aliases' => ['servicemonth', 'masakerjabulan', 'mkgbulan', 'mkbulan']],
         'unit_name' => ['label' => 'Unit kerja', 'required' => false, 'type' => 'text',
             'aliases' => ['unitkerja', 'unit', 'satker', 'satuankerja']],
-        'department_name' => ['label' => 'Jurusan', 'required' => false, 'type' => 'text',
-            'aliases' => ['jurusan']],
+        'department_name' => ['label' => 'Jurusan / penempatan', 'required' => false, 'type' => 'text',
+            'aliases' => ['jurusan', 'penempatan']],
         'position_name' => ['label' => 'Jabatan', 'required' => false, 'type' => 'text',
             'aliases' => ['jabatan', 'namajabatan']],
+        'position_tmt' => ['label' => 'TMT jabatan', 'required' => false, 'type' => 'date',
+            'aliases' => ['tmtjabatan']],
         'position_level' => ['label' => 'Jenjang jabatan', 'required' => false, 'type' => 'text',
-            'aliases' => ['jenjang', 'jenjangjabatan']],
-        'employment_status' => ['label' => 'Status pegawai', 'required' => false, 'type' => 'text',
-            'aliases' => ['status', 'statuspegawai', 'statuskepegawaian']],
-        'retirement_date' => ['label' => 'Tanggal pensiun', 'required' => false, 'type' => 'date',
+            'aliases' => ['jenjangjabatan']],
+        'employment_type' => ['label' => 'Jenis pegawai (PNS/PPPK)', 'required' => false, 'type' => 'text',
+            'aliases' => ['employmentstatus', 'jenispegawai', 'statuskepegawaian']],
+        'employment_status' => ['label' => 'Status (aktif/pensiun)', 'required' => false, 'type' => 'text',
+            'aliases' => ['statuspegawai', 'status']],
+        'retirement_year' => ['label' => 'Tahun pensiun / akhir kontrak', 'required' => false, 'type' => 'int', 'min' => 2000, 'max' => 2100,
+            'aliases' => ['retirementdateyears', 'retirementdateyear', 'tahunpensiun']],
+        'retirement_month' => ['label' => 'Bulan pensiun / akhir kontrak', 'required' => false, 'type' => 'int', 'min' => 1, 'max' => 12,
+            'aliases' => ['retirementdatemonth', 'retirementdatemonths', 'bulanpensiun']],
+        'retirement_date' => ['label' => 'Tanggal pensiun (lengkap)', 'required' => false, 'type' => 'date',
             'aliases' => ['tanggalpensiun', 'tmtpensiun', 'tglpensiun']],
+        'education_level' => ['label' => 'Jenjang pendidikan', 'required' => false, 'type' => 'text',
+            'aliases' => ['jenjangpendidikan', 'jenjang', 'tkijazah', 'pendidikan']],
+        'study_program' => ['label' => 'Program studi / sekolah', 'required' => false, 'type' => 'text',
+            'aliases' => ['prodi', 'programstudi', 'jurusanpendidikan']],
+        'graduation_year' => ['label' => 'Tahun lulus', 'required' => false, 'type' => 'int', 'min' => 1950, 'max' => 2100,
+            'aliases' => ['thlulus', 'tahunlulus']],
     ],
 ];
