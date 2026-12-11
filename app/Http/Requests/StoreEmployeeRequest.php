@@ -28,6 +28,7 @@ class StoreEmployeeRequest extends FormRequest
             'full_name' => ['required', 'string', 'max:200'],
             'birth_place' => ['nullable', 'string', 'max:100'],
             'birth_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'gender' => ['nullable', Rule::in(array_keys(Employee::GENDERS))],
             'cpns_tmt' => ['nullable', 'date'],
             'pns_tmt' => ['nullable', 'date', 'after_or_equal:cpns_tmt'],
             'rank_name' => ['nullable', 'string', 'max:100'],
@@ -40,6 +41,7 @@ class StoreEmployeeRequest extends FormRequest
             'position_name' => ['nullable', 'string', 'max:150'],
             'position_level' => ['nullable', 'string', 'max:50'],
             'employment_status' => ['nullable', Rule::in(array_keys(Employee::STATUSES))],
+            'employment_type' => ['nullable', Rule::in(array_keys(Employee::TYPES))],
             'retirement_date' => ['nullable', 'date'],
         ];
     }
@@ -50,11 +52,13 @@ class StoreEmployeeRequest extends FormRequest
             'nip' => 'NIP',
             'full_name' => 'nama lengkap',
             'birth_date' => 'tanggal lahir',
+            'gender' => 'jenis kelamin',
             'cpns_tmt' => 'TMT CPNS',
             'pns_tmt' => 'TMT PNS',
             'rank_tmt' => 'TMT pangkat',
             'grade' => 'golongan ruang',
             'employment_status' => 'status pegawai',
+            'employment_type' => 'jenis pegawai',
             'retirement_date' => 'tanggal pensiun',
         ];
     }

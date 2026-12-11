@@ -16,7 +16,7 @@
         ],
         'Kepegawaian' => [
             ['cpns_tmt', 'TMT CPNS', 'date'],
-            ['pns_tmt', 'TMT PNS', 'date'],
+            ['pns_tmt', 'TMT PNS (kosongkan untuk PPPK)', 'date'],
             ['rank_name', 'Pangkat', 'text'],
             ['grade', 'Golongan ruang (contoh: III/a)', 'text'],
             ['rank_tmt', 'TMT pangkat', 'date'],
@@ -26,7 +26,7 @@
         'Jabatan dan pensiun' => [
             ['position_name', 'Jabatan', 'text'],
             ['position_level', 'Jenjang jabatan', 'text'],
-            ['retirement_date', 'Tanggal pensiun (jika tersedia)', 'date'],
+            ['retirement_date', 'Tanggal pensiun / akhir kontrak (jika tersedia)', 'date'],
         ],
     ];
 @endphp
@@ -58,8 +58,8 @@
     @endforeach
 
     <div class="bg-white rounded-xl border border-slate-200 p-6">
-        <h3 class="font-semibold mb-4">Unit dan status</h3>
-        <div class="grid gap-4 sm:grid-cols-3">
+        <h3 class="font-semibold mb-4">Unit, jenis, dan status</h3>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
                 <label for="organizational_unit_id" class="block text-sm font-medium mb-1">Unit kerja</label>
                 <select id="organizational_unit_id" name="organizational_unit_id" class="{{ $input }}">
@@ -71,7 +71,7 @@
                 @error('organizational_unit_id') <p class="text-sm text-red-600 mt-1">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="department_id" class="block text-sm font-medium mb-1">Jurusan</label>
+                <label for="department_id" class="block text-sm font-medium mb-1">Jurusan / penempatan</label>
                 <select id="department_id" name="department_id" class="{{ $input }}">
                     <option value="">-</option>
                     @foreach ($departments as $department)
@@ -81,7 +81,27 @@
                 @error('department_id') <p class="text-sm text-red-600 mt-1">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label for="employment_status" class="block text-sm font-medium mb-1">Status pegawai</label>
+                <label for="gender" class="block text-sm font-medium mb-1">Jenis kelamin</label>
+                <select id="gender" name="gender" class="{{ $input }}">
+                    <option value="">-</option>
+                    @foreach ($genders as $value => $label)
+                        <option value="{{ $value }}" @selected(old('gender') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('gender') <p class="text-sm text-red-600 mt-1">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="employment_type" class="block text-sm font-medium mb-1">Jenis pegawai</label>
+                <select id="employment_type" name="employment_type" class="{{ $input }}">
+                    <option value="">-</option>
+                    @foreach ($types as $value => $label)
+                        <option value="{{ $value }}" @selected(old('employment_type') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('employment_type') <p class="text-sm text-red-600 mt-1">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="employment_status" class="block text-sm font-medium mb-1">Status (aktif/pensiun)</label>
                 <select id="employment_status" name="employment_status" class="{{ $input }}">
                     @foreach ($statuses as $value => $label)
                         <option value="{{ $value }}" @selected(old('employment_status', 'aktif') === $value)>{{ $label }}</option>

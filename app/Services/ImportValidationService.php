@@ -2,16 +2,22 @@
 
 namespace App\Services;
 
+use App\Models\Department;
 use App\Models\Employee;
 use App\Models\ImportBatch;
 use App\Models\ImportStagingRow;
 use App\Models\OrganizationalUnit;
-use App\Models\Department;
 use App\Support\ExcelValue;
 use Illuminate\Support\Facades\DB;
 
 class ImportValidationService
 {
+    /** Kunci data impor yang bukan kolom tabel employees (tidak ikut dibandingkan/diperbarui). */
+    private const NON_EMPLOYEE_KEYS = [
+        'nip', 'organizational_unit_id', 'department_id',
+        'education_level', 'study_program', 'graduation_year', 'position_tmt',
+    ];
+
     public function __construct(private EmployeeImportService $reader) {}
 
     public function validate(ImportBatch $batch): ImportBatch
@@ -175,12 +181,13 @@ class ImportValidationService
                         $data[$key] = null;
                         break;
                     }
-                    $max = $key === 'service_months' ? 11 : 60;
-                    if (is_numeric($cell) && (float) $cell == floor((float) $cell) && $cell >= 0 && $cell <= $max) {
+                    $min = $field['min'] ?? 0;
+                    $max = $field['max'] ?? 60;
+                    if (is_numeric($cell) && (float) $cell == floor((float) $cell) && $cell >= $min && $cell <= $max) {
                         $data[$key] = (int) $cell;
                     } else {
                         $data[$key] = null;
-                        $errors[] = "{$label}: harus angka bulat 0 sampai {$max} (terbaca: '{$text}').";
+                        $errors[] = "{$label}: harus angka bulat {$min} sampai {$max} (terbaca: '{$text}').";
                     }
                     break;
 
@@ -193,13 +200,47 @@ class ImportValidationService
             $errors[] = 'Nama kosong.';
         }
 
-        // Status pegawai dicocokkan ke daftar yang dikenal.
+        // Status aktif/pensiun dicocokkan ke daftar yang dikenal.
         if (($data['employment_status'] ?? null) !== null) {
             $status = $this->matchStatus($data['employment_status']);
             if ($status === null) {
                 $warnings[] = "Status '{$data['employment_status']}' tidak dikenal; kolom status diabaikan.";
             }
             $data['employment_status'] = $status;
+        }
+
+        // Jenis kelamin: L / P.
+        if (($data['gender'] ?? null) !== null) {
+            $gender = $this->matchGender($data['gender']);
+            if ($gender === null) {
+                $warnings[] = "Jenis kelamin '{$data['gender']}' tidak dikenal (gunakan L atau P); diabaikan.";
+            }
+            $data['gender'] = $gender;
+        }
+
+        // Jenis pegawai: PNS / PPPK.
+        if (($data['employment_type'] ?? null) !== null) {
+            $type = mb_strtoupper(trim($data['employment_type']));
+            if (! in_array($type, config('employee_import.employment_types'), true)) {
+                $warnings[] = "Jenis pegawai '{$data['employment_type']}' tidak dikenal (PNS/PPPK); diabaikan.";
+                $type = null;
+            }
+            $data['employment_type'] = $type;
+        }
+
+        // Pendidikan: jenjang harus dikenal; tanpa jenjang yang valid, data pendidikan dilewati.
+        if (array_key_exists('education_level', $data)) {
+            $hasOtherEducation = ($data['study_program'] ?? null) !== null || ($data['graduation_year'] ?? null) !== null;
+
+            if ($data['education_level'] !== null) {
+                $level = $this->matchEducationLevel($data['education_level']);
+                if ($level === null) {
+                    $warnings[] = "Jenjang pendidikan '{$data['education_level']}' tidak dikenal; data pendidikan dilewati.";
+                }
+                $data['education_level'] = $level;
+            } elseif ($hasOtherEducation) {
+                $warnings[] = 'Program studi/tahun lulus terisi tanpa jenjang pendidikan; data pendidikan dilewati.';
+            }
         }
 
         // Unit kerja dan jurusan dicocokkan ke master (huruf besar/kecil diabaikan).
@@ -221,6 +262,21 @@ class ImportValidationService
             }
         }
 
+        // Pensiun / akhir kontrak: tahun + bulan digabung menjadi tanggal 1 bulan tersebut.
+        if (array_key_exists('retirement_year', $data) || array_key_exists('retirement_month', $data)) {
+            $year = $data['retirement_year'] ?? null;
+            $month = $data['retirement_month'] ?? null;
+
+            if ($year !== null && $month !== null) {
+                if (($data['retirement_date'] ?? null) === null) {
+                    $data['retirement_date'] = sprintf('%04d-%02d-01', $year, $month);
+                }
+            } elseif ($year !== null || $month !== null) {
+                $errors[] = 'Tahun dan bulan pensiun/akhir kontrak harus diisi berpasangan.';
+            }
+            unset($data['retirement_year'], $data['retirement_month']);
+        }
+
         // Pemeriksaan antar kolom.
         if (($data['pns_tmt'] ?? null) && ($data['cpns_tmt'] ?? null) && $data['pns_tmt'] < $data['cpns_tmt']) {
             $errors[] = 'TMT PNS lebih awal dari TMT CPNS.';
@@ -230,6 +286,9 @@ class ImportValidationService
         }
 
         foreach (['pns_tmt' => 'TMT PNS', 'grade' => 'Golongan ruang'] as $key => $label) {
+            if ($key === 'pns_tmt' && ($data['employment_type'] ?? null) === 'PPPK') {
+                continue; // PPPK tidak memiliki TMT PNS.
+            }
             if (array_key_exists($key, $data) && $data[$key] === null) {
                 $warnings[] = "{$label} kosong.";
             }
@@ -251,6 +310,26 @@ class ImportValidationService
         }
 
         return null;
+    }
+
+    private function matchGender(string $value): ?string
+    {
+        $v = mb_strtoupper(trim($value));
+
+        return match (true) {
+            in_array($v, ['L', 'LAKI-LAKI', 'LAKI LAKI', 'PRIA', 'M', 'MALE'], true) => 'L',
+            in_array($v, ['P', 'PEREMPUAN', 'WANITA', 'F', 'FEMALE'], true) => 'P',
+            default => null,
+        };
+    }
+
+    private function matchEducationLevel(string $value): ?string
+    {
+        // D-III / D.III / DIII -> D3, S-1 -> S1, dan seterusnya.
+        $v = mb_strtoupper(preg_replace('/[\s.\-]/', '', $value));
+        $v = strtr($v, ['DIII' => 'D3', 'DIV' => 'D4', 'DII' => 'D2', 'DI' => 'D1']);
+
+        return in_array($v, config('employee_import.education_levels'), true) ? $v : null;
     }
 
     private function existingEmployees(array $parsed): array
@@ -281,7 +360,7 @@ class ImportValidationService
         $changes = [];
 
         foreach ($data as $field => $new) {
-            if ($new === null || in_array($field, ['nip', 'organizational_unit_id', 'department_id'], true)) {
+            if ($new === null || in_array($field, self::NON_EMPLOYEE_KEYS, true)) {
                 continue;
             }
 

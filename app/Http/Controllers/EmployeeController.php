@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\EmployeeIndexRequest;
+use App\Http\Requests\StoreEmployeeRequest;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\OrganizationalUnit;
-use App\Http\Requests\StoreEmployeeRequest;
 use App\Services\EmployeeManagementService;
+use App\Services\EmployeeProfileService;
 
 class EmployeeController extends Controller
 {
@@ -34,24 +35,27 @@ class EmployeeController extends Controller
         ]);
     }
 
-    public function show(Employee $employee)
+    public function show(Employee $employee, EmployeeProfileService $profile)
     {
-        $employee->load(['organizationalUnit', 'department', 'rankHistories']);
+        $employee->load(['organizationalUnit', 'department', 'rankHistories', 'positionHistories', 'educations']);
 
         return view('employees.show', [
             'employee' => $employee,
+            'summary' => $profile->summary($employee),
             'pendingFlags' => $employee->changeFlags()->where('status', 'menunggu')->count(),
         ]);
     }
 
     public function create()
-{
-    return view('employees.create', [
-        'units' => OrganizationalUnit::orderBy('name')->get(['id', 'name']),
-        'departments' => Department::orderBy('name')->get(['id', 'name']),
-        'statuses' => Employee::STATUSES,
-    ]);
-}
+    {
+        return view('employees.create', [
+            'units' => OrganizationalUnit::orderBy('name')->get(['id', 'name']),
+            'departments' => Department::orderBy('name')->get(['id', 'name']),
+            'statuses' => Employee::STATUSES,
+            'genders' => Employee::GENDERS,
+            'types' => Employee::TYPES,
+        ]);
+    }
 
     public function store(StoreEmployeeRequest $request, EmployeeManagementService $service)
     {

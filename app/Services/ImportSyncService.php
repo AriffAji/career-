@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\EmployeeChangeFlag;
+use App\Models\EmployeeEducation;
+use App\Models\EmployeePositionHistory;
 use App\Models\ImportBatch;
 use App\Models\ImportStagingRow;
 use App\Models\OrganizationalUnit;
@@ -14,10 +16,10 @@ use Illuminate\Support\Facades\Storage;
 class ImportSyncService
 {
     private const EMPLOYEE_FIELDS = [
-        'nip', 'full_name', 'birth_place', 'birth_date', 'cpns_tmt', 'pns_tmt',
+        'nip', 'full_name', 'birth_place', 'birth_date', 'gender', 'cpns_tmt', 'pns_tmt',
         'rank_name', 'grade', 'rank_tmt', 'service_years', 'service_months',
         'organizational_unit_id', 'department_id', 'position_name', 'position_level',
-        'employment_status', 'retirement_date',
+        'employment_status', 'employment_type', 'retirement_date',
     ];
 
     public function __construct(private ImportValidationService $validator) {}
@@ -29,7 +31,7 @@ class ImportSyncService
         $departments = $this->lookup(Department::all());
         $pending = ['units' => [], 'departments' => []];
 
-        $batch->stagingRows()->whereIn('result', ['baru', 'berubah'])->get(['normalized_data'])
+        $batch->stagingRows()->where('result', '!=', 'error')->get(['normalized_data'])
             ->each(function ($row) use ($units, $departments, &$pending) {
                 $data = $row->normalized_data ?? [];
                 $unit = $data['unit_name'] ?? null;
@@ -68,7 +70,7 @@ class ImportSyncService
             $departmentIds = $this->lookup(Department::all());
 
             // 1. Buat unit kerja dan jurusan baru yang Anda setujui.
-            $rows = $locked->stagingRows()->whereIn('result', ['baru', 'berubah'])
+            $rows = $locked->stagingRows()->where('result', '!=', 'error')
                 ->orderBy('row_number')->get(['id', 'normalized_data']);
 
             foreach ($rows as $row) {
@@ -92,9 +94,9 @@ class ImportSyncService
                 }
             }
 
-            // 2. Proses pegawai per kelompok 200 baris.
+            // 2. Proses pegawai per kelompok 200 baris (baru, berubah, dan sama).
             $locked->stagingRows()
-                ->whereIn('result', ['baru', 'berubah'])
+                ->where('result', '!=', 'error')
                 ->chunkById(200, function ($chunk) use ($locked, $unitIds, $departmentIds, &$stats) {
                     $existing = Employee::with(['organizationalUnit', 'department'])
                         ->whereIn('nip', $chunk->pluck('nip')->filter()->all())
@@ -145,57 +147,61 @@ class ImportSyncService
         }
 
         $employee = $existing->get($row->nip);
+        $changes = null;
 
         if (! $employee) {
             $employee = $this->createEmployee($data, $batch);
-            $row->update(['employee_id' => $employee->id, 'result' => 'baru', 'changes' => null]);
+            $result = 'baru';
+        } else {
+            $diff = $this->validator->diff($employee, $data);
 
-            return;
-        }
+            // Unit/jurusan yang tidak dibuat (tidak dicentang) tidak bisa diterapkan.
+            if (($data['organizational_unit_id'] ?? null) === null) {
+                unset($diff['unit_name']);
+            }
+            if (($data['department_id'] ?? null) === null) {
+                unset($diff['department_name']);
+            }
 
-        $changes = $this->validator->diff($employee, $data);
-
-        // Unit/jurusan yang tidak dibuat (tidak dicentang) tidak bisa diterapkan.
-        if (($data['organizational_unit_id'] ?? null) === null) {
-            unset($changes['unit_name']);
-        }
-        if (($data['department_id'] ?? null) === null) {
-            unset($changes['department_name']);
-        }
-
-        if (! $changes) {
-            $row->update(['employee_id' => $employee->id, 'result' => 'sama', 'changes' => null]);
-
-            return;
-        }
-
-        $attributes = [];
-        foreach ($changes as $field => $change) {
-            if ($field === 'unit_name') {
-                $attributes['organizational_unit_id'] = $data['organizational_unit_id'];
-            } elseif ($field === 'department_name') {
-                $attributes['department_id'] = $data['department_id'];
+            if (! $diff) {
+                $result = 'sama';
             } else {
-                $attributes[$field] = $change['new'];
+                $attributes = [];
+                foreach ($diff as $field => $change) {
+                    if ($field === 'unit_name') {
+                        $attributes['organizational_unit_id'] = $data['organizational_unit_id'];
+                    } elseif ($field === 'department_name') {
+                        $attributes['department_id'] = $data['department_id'];
+                    } else {
+                        $attributes[$field] = $change['new'];
+                    }
+                }
+                $employee->update($attributes + ['last_import_batch_id' => $batch->id]);
+
+                // Perubahan yang memengaruhi perhitungan ditandai; riwayat tidak ditimpa.
+                foreach (array_intersect(array_keys($diff), config('employee_import.calculation_fields')) as $field) {
+                    EmployeeChangeFlag::create([
+                        'employee_id' => $employee->id,
+                        'import_batch_id' => $batch->id,
+                        'field_name' => $field,
+                        'old_value' => $diff[$field]['old'] !== null ? (string) $diff[$field]['old'] : null,
+                        'new_value' => (string) $diff[$field]['new'],
+                        'affects_calculation' => true,
+                        'status' => 'menunggu',
+                    ]);
+                    $stats['flags']++;
+                }
+
+                $changes = $diff;
+                $result = 'berubah';
             }
         }
-        $employee->update($attributes + ['last_import_batch_id' => $batch->id]);
 
-        // Perubahan yang memengaruhi perhitungan ditandai; riwayat tidak ditimpa.
-        foreach (array_intersect(array_keys($changes), config('employee_import.calculation_fields')) as $field) {
-            EmployeeChangeFlag::create([
-                'employee_id' => $employee->id,
-                'import_batch_id' => $batch->id,
-                'field_name' => $field,
-                'old_value' => $changes[$field]['old'] !== null ? (string) $changes[$field]['old'] : null,
-                'new_value' => (string) $changes[$field]['new'],
-                'affects_calculation' => true,
-                'status' => 'menunggu',
-            ]);
-            $stats['flags']++;
-        }
+        // Riwayat jabatan dan pendidikan: hanya menambah, tidak pernah menghapus/menimpa riwayat lama.
+        $this->syncPositionHistory($employee, $data);
+        $this->syncEducation($employee, $data);
 
-        $row->update(['employee_id' => $employee->id, 'result' => 'berubah', 'changes' => $changes]);
+        $row->update(['employee_id' => $employee->id, 'result' => $result, 'changes' => $changes]);
     }
 
     private function createEmployee(array $data, ImportBatch $batch): Employee
@@ -217,6 +223,42 @@ class ImportSyncService
         }
 
         return $employee;
+    }
+
+    private function syncPositionHistory(Employee $employee, array $data): void
+    {
+        $name = $data['position_name'] ?? null;
+        $tmt = $data['position_tmt'] ?? null;
+        if ($name === null || $tmt === null) {
+            return;
+        }
+
+        EmployeePositionHistory::firstOrCreate(
+            ['employee_id' => $employee->id, 'effective_tmt' => $tmt],
+            ['position_name' => $name, 'position_level' => $data['position_level'] ?? null, 'origin' => 'impor']
+        );
+    }
+
+    private function syncEducation(Employee $employee, array $data): void
+    {
+        $level = $data['education_level'] ?? null;
+        if ($level === null) {
+            return;
+        }
+
+        $education = EmployeeEducation::firstOrNew([
+            'employee_id' => $employee->id,
+            'level' => $level,
+            'graduation_year' => $data['graduation_year'] ?? null,
+        ]);
+
+        if (! $education->exists) {
+            $education->origin = 'impor';
+        }
+        if (($data['study_program'] ?? null) !== null) {
+            $education->study_program = $data['study_program'];
+        }
+        $education->save();
     }
 
     private function lookup($models): array

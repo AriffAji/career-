@@ -118,7 +118,10 @@ class EmployeeImportService
         return $options;
     }
 
-    /** Tebakan awal mapping berdasarkan kecocokan persis nama header. */
+    /**
+     * Tebakan awal mapping berdasarkan kecocokan persis nama header.
+     * Nama kolom database sendiri (mis. full_name -> fullname) otomatis dianggap alias.
+     */
     public function suggestMapping(array $headers): array
     {
         $normalized = [];
@@ -130,8 +133,10 @@ class EmployeeImportService
         $used = [];
         foreach (config('employee_import.fields') as $key => $field) {
             $mapping[$key] = null;
+            $aliases = array_merge($field['aliases'], [preg_replace('/[^a-z0-9]/', '', Str::lower($key))]);
+
             foreach ($normalized as $index => $name) {
-                if (! in_array($index, $used, true) && in_array($name, $field['aliases'], true)) {
+                if ($name !== '' && ! in_array($index, $used, true) && in_array($name, $aliases, true)) {
                     $mapping[$key] = $index;
                     $used[] = $index;
                     break;
