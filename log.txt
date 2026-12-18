@@ -1,51 +1,65 @@
-C:\laragon\www\career-si
-λ php artisan test --filter=EmployeeImportUploadTest
+Route [employees.timeline] not defined. (View: C:\laragon\www\career-si\resources\views\employees\show.blade.php)
 
-   PASS  Tests\Feature\EmployeeImportUploadTest
-  ✓ guest is redirected                                                                                                                                                                                                                0.55s
-  ✓ upload page opens                                                                                                                                                                                                                  0.09s
-  ✓ valid file creates batch and redirects to mapping                                                                                                                                                                                  0.18s
-  ✓ stored file does not use original name                                                                                                                                                                                             0.05s
-  ✓ upload does not touch employees                                                                                                                                                                                                    0.07s
-  ✓ non excel file is rejected                                                                                                                                                                                                         0.05s
-  ✓ corrupt excel is rejected and not stored                                                                                                                                                                                           0.05s
-  ✓ empty file is rejected                                                                                                                                                                                                             0.07s
-  ✓ header row can be moved                                                                                                                                                                                                            0.13s
-  ✓ mapping is suggested from header names                                                                                                                                                                                             0.04s
-  ✓ valid mapping is saved and shows preview                                                                                                                                                                                           0.12s
-  ✓ mapping requires nip and name                                                                                                                                                                                                      0.08s
-  ✓ same excel column cannot be used twice                                                                                                                                                                                             0.09s
-  ✓ preview shows only first 10 rows                                                                                                                                                                                                   0.09s
-  ✓ preview without mapping redirects to mapping                                                                                                                                                                                       0.05s
-  ✓ preview flags invalid nip and date                                                                                                                                                                                                 0.04s
-  ✓ cancel marks batch and deletes file                                                                                                                                                                                                0.08s
-  ✓ excel value helpers                                                                                                                                                                                                                0.03s
+  at tests\Feature\EmployeeProfileTest.php:66
+     62▕     {
+     63▕         $employee = $this->employee();
+     64▕
+     65▕         $this->get(route('employees.show', $employee))
+  ➜  66▕             ->assertOk()
+     67▕             ->assertSee('Pegawai Profil')
+     68▕             ->assertSee('197002131995011001')
+     69▕             ->assertSee('Padang, 13-02-1970')
+     70▕             ->assertSee('Laki-laki')
 
-  Tests:    18 passed (77 assertions)
-  Duration: 2.44s
+  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   FAILED  Tests\Feature\EmployeeProfileTest > highest education is chosen by level                                                                                                                                    AssertionFailedError
+  The response is not a view.
+
+  at tests\Feature\EmployeeProfileTest.php:126
+    122▕             EmployeeEducation::create(['employee_id' => $employee->id, 'level' => $level, 'study_program' => $prodi, 'graduation_year' => $year]);
+    123▕         }
+    124▕
+    125▕         $this->get(route('employees.show', $employee))
+  ➜ 126▕             ->assertViewHas('summary', fn ($s) => $s['highest_education']->level === 'S2')
+    127▕             ->assertSee('Agribisnis (2020)');
+    128▕     }
+    129▕
+    130▕     public function test_counts_come_from_history_tables_and_kgb_is_not_invented(): void
+
+  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   FAILED  Tests\Feature\EmployeeProfileTest > counts come from history tables and kgb is not invented                                                                                                                 AssertionFailedError
+  The response is not a view.
+
+  at tests\Feature\EmployeeProfileTest.php:138
+    134▕         EmployeeRankHistory::factory()->create(['employee_id' => $employee->id, 'grade' => 'III/d', 'effective_tmt' => '2023-04-01', 'origin' => 'kenaikan_pangkat']);
+    135▕         EmployeePositionHistory::create(['employee_id' => $employee->id, 'position_name' => 'Pranata Humas Ahli Muda', 'effective_tmt' => '2018-01-01', 'origin' => 'impor']);
+    136▕
+    137▕         $this->get(route('employees.show', $employee))
+  ➜ 138▕             ->assertViewHas('summary', fn ($s) => $s['counts']['rank_histories'] === 2
+    139▕                 && $s['counts']['rank_promotions'] === 1
+    140▕                 && $s['counts']['position_histories'] === 1
+    141▕                 && $s['counts']['position_promotions'] === 0
+    142▕                 && $s['counts']['kgb'] === null)
+
+  ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   FAILED  Tests\Feature\EmployeeProfileTest > missing data is listed and pppk is not asked for pns tmt                                                                                                                AssertionFailedError
+  The response is not a view.
+
+  at tests\Feature\EmployeeProfileTest.php:156
+    152▕         ]);
+    153▕
+    154▕         $this->get(route('employees.show', $incomplete))
+    155▕             ->assertSee('Data yang perlu dilengkapi')
+  ➜ 156▕             ->assertViewHas('summary', fn ($s) => in_array('TMT PNS', $s['missing'], true)
+    157▕                 && $s['completeness']['filled'] + count($s['missing']) === $s['completeness']['total']);
+    158▕
+    159▕         $pppk = $this->employee(['nip' => '199512252024211051', 'employment_type' => 'PPPK', 'pns_tmt' => null]);
+    160▕         $this->get(route('employees.show', $pppk))
 
 
-C:\laragon\www\career-si
-λ php artisan test
-
-   PASS  Tests\Unit\ExampleTest
-  ✓ that true is true
-
-   PASS  Tests\Feature\EmployeeCreateTest
-  ✓ guest cannot open or submit form                                                                                                                                                                                                   0.46s
-  ✓ form page opens                                                                                                                                                                                                                    0.36s
-  ✓ valid data is saved with initial rank history                                                                                                                                                                                      0.05s
-  ✓ redirects to detail page after save                                                                                                                                                                                                0.03s
-  ✓ duplicate nip is rejected                                                                                                                                                                                                          0.03s
-  ✓ nip with spaces is normalized                                                                                                                                                                                                      0.03s
-  ✓ invalid nip is rejected                                                                                                                                                                                                            0.03s
-  ✓ name is required                                                                                                                                                                                                                   0.03s
-  ✓ minimal data is saved and flagged incomplete                                                                                                                                                                                       0.03s
-  ✓ pns tmt cannot be before cpns tmt                                                                                                                                                                                                  0.03s
-  ✓ rank tmt required when grade given                                                                                                                                                                                                 0.03s
-  ✓ future birth date and bad references are rejected                                                                                                                                                                                  0.03s
-  ✓ old input is kept when validation fails                                                                                                                                                                                            0.03s
+  Tests:    12 failed, 115 passed (573 assertions)
+  Duration: 68.51s
 
 
-
-Hari ke (9)
+C:\laragon\www\career-si(main -> origin)
+λ

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\CareerTimelineService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +31,16 @@ class Employee extends Model
         'organizational_unit_id', 'department_id', 'position_name', 'position_level',
         'employment_status', 'employment_type', 'retirement_date', 'source', 'last_import_batch_id',
     ];
+
+    protected static function booted(): void
+    {
+        // Peristiwa CPNS/PNS pada Career Timeline mengikuti data induk secara otomatis.
+        static::saved(function (Employee $employee) {
+            if ($employee->wasRecentlyCreated || $employee->wasChanged(['cpns_tmt', 'pns_tmt', 'employment_type'])) {
+                app(CareerTimelineService::class)->syncMaster($employee);
+            }
+        });
+    }
 
     protected function casts(): array
     {

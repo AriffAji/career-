@@ -87,7 +87,7 @@
 </div>
 
 {{-- Tab --}}
-<div x-data="{ tab: 'identitas' }">
+<div x-data="{ tab: '{{ in_array(request('tab'), ['identitas', 'riwayat'], true) ? request('tab') : 'identitas' }}' }">
     <div class="flex gap-1 border-b border-slate-200 mb-4 overflow-x-auto text-sm">
         <button type="button" @click="tab = 'identitas'"
                 :class="tab === 'identitas' ? 'border-slate-800 text-slate-900' : 'border-transparent text-slate-500'"
@@ -95,7 +95,7 @@
         <button type="button" @click="tab = 'riwayat'"
                 :class="tab === 'riwayat' ? 'border-slate-800 text-slate-900' : 'border-transparent text-slate-500'"
                 class="px-4 py-2 border-b-2 font-medium whitespace-nowrap">Riwayat</button>
-        <span class="px-4 py-2 text-slate-400 whitespace-nowrap" title="Segera hadir (Hari 13)">Timeline karier</span>
+        <a href="{{ route('employees.timeline', $employee) }}" class="px-4 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-900 font-medium whitespace-nowrap">Timeline karier</a>
         <span class="px-4 py-2 text-slate-400 whitespace-nowrap" title="Segera hadir (Hari 15)">Dokumen</span>
     </div>
 
