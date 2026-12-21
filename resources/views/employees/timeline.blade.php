@@ -8,7 +8,13 @@
 
 <x-page-header title="Career Timeline" :subtitle="$employee->full_name.' · '.$employee->nip" />
 
-<a href="{{ route('employees.show', $employee) }}" class="inline-block mb-4 text-sm text-slate-600 hover:underline">&larr; Kembali ke profil</a>
+<div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+    <a href="{{ route('employees.show', $employee) }}" class="text-slate-600 hover:underline">&larr; Kembali ke profil</a>
+    <a href="{{ route('employees.timeline.print', ['employee' => $employee] + request()->query()) }}" target="_blank"
+       class="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">Cetak</a>
+    <a href="{{ route('employees.timeline.pdf', ['employee' => $employee] + request()->query()) }}"
+       class="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">Unduh PDF</a>
+</div>
 
 @if ($errors->any())
     <div class="mb-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">{{ $errors->first() }}</div>

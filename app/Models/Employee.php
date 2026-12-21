@@ -106,4 +106,9 @@ class Employee extends Model
 
         return ($needsPnsTmt && is_null($this->pns_tmt)) || blank($this->grade) || is_null($this->rank_tmt);
     }
+
+    public function documents(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\EmployeeDocument::class);
+    }
 }

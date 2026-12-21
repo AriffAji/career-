@@ -9,6 +9,8 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\TimelineController;
 use App\Http\Controllers\TimelineEventController;
+use App\Http\Controllers\EmployeeDocumentController;
+use App\Http\Controllers\TimelinePrintController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -58,4 +60,19 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/perubahan-data', [ChangeFlagController::class, 'index'])->name('flags.index');
     Route::post('/perubahan-data/{flag}/tinjau', [ChangeFlagController::class, 'review'])->whereNumber('flag')->name('flags.review');
+
+    // Dokumen pegawai (disimpan privat, hanya lewat route ini)
+    Route::get('/pegawai/{employee}/dokumen', [EmployeeDocumentController::class, 'index'])->whereNumber('employee')->name('employees.documents.index');
+    Route::post('/pegawai/{employee}/dokumen', [EmployeeDocumentController::class, 'store'])->whereNumber('employee')->name('employees.documents.store');
+    Route::post('/pegawai/{employee}/dokumen/{document}/ganti', [EmployeeDocumentController::class, 'replace'])
+        ->whereNumber(['employee', 'document'])->name('employees.documents.replace');
+    Route::get('/pegawai/{employee}/dokumen/{document}/unduh', [EmployeeDocumentController::class, 'download'])
+        ->whereNumber(['employee', 'document'])->name('employees.documents.download');
+    Route::get('/pegawai/{employee}/dokumen/{document}/lihat', [EmployeeDocumentController::class, 'preview'])
+        ->whereNumber(['employee', 'document'])->name('employees.documents.preview');
+
+    Route::get('/pegawai/{employee}/timeline/cetak', [TimelinePrintController::class, 'print'])
+        ->whereNumber('employee')->name('employees.timeline.print');
+    Route::get('/pegawai/{employee}/timeline/pdf', [TimelinePrintController::class, 'pdf'])
+        ->whereNumber('employee')->name('employees.timeline.pdf');
 });
