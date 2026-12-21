@@ -11,7 +11,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+
     }
 
     /**
@@ -19,6 +19,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+      \App\Models\Employee::observe(\App\Observers\CareerTimelineObserver::class);
+      \App\Models\EmployeeRankHistory::observe(\App\Observers\CareerTimelineObserver::class);
+      \App\Models\EmployeePositionHistory::observe(\App\Observers\CareerTimelineObserver::class);
+      \App\Models\EmployeeEducation::observe(\App\Observers\CareerTimelineObserver::class);
     }
 }

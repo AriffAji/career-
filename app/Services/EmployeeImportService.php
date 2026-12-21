@@ -195,3 +195,4 @@ class EmployeeImportService
         $batch->update(['status' => ImportBatch::STATUS_CANCELLED]);
     }
 }
+

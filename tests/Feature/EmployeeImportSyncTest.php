@@ -230,6 +230,7 @@ class EmployeeImportSyncTest extends TestCase
         $this->runSync($first);
 
         $second = $this->validated($lines);
+        $first->update(['file_hash' => $second->file_hash]); // anggap file yang persis sama
         $this->get(route('imports.report', $second))->assertSee('identik');
         $this->runSync($second);
 

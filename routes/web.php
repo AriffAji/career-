@@ -7,6 +7,8 @@ use App\Http\Controllers\ChangeFlagController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\TimelineController;
+use App\Http\Controllers\TimelineEventController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -27,14 +29,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/akun/password', [PasswordController::class, 'edit'])->name('account.password');
     Route::put('/akun/password', [PasswordController::class, 'update'])->name('account.password.update');
 
-    Route::get('/pegawai', [EmployeeController::class, 'index'])->name('employees.index');
-    Route::get('/pegawai/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
-
+    // Pegawai (rute statis "tambah" harus sebelum rute {employee})
     Route::get('/pegawai', [EmployeeController::class, 'index'])->name('employees.index');
     Route::get('/pegawai/tambah', [EmployeeController::class, 'create'])->name('employees.create');
     Route::post('/pegawai', [EmployeeController::class, 'store'])->name('employees.store');
     Route::get('/pegawai/{employee}', [EmployeeController::class, 'show'])->whereNumber('employee')->name('employees.show');
 
+    // Career timeline
+    Route::get('/pegawai/{employee}/timeline', [TimelineController::class, 'show'])->whereNumber('employee')->name('employees.timeline');
+    Route::get('/pegawai/{employee}/timeline/{event}', [TimelineEventController::class, 'show'])
+        ->whereNumber(['employee', 'event'])->name('employees.timeline.event');
+
+    // Impor Excel
     Route::get('/impor-pegawai', [ImportController::class, 'index'])->name('imports.index');
     Route::post('/impor-pegawai', [ImportController::class, 'store'])->name('imports.store');
     Route::get('/impor-pegawai/{batch}/mapping', [ImportController::class, 'mapping'])->whereNumber('batch')->name('imports.mapping');
@@ -53,5 +59,3 @@ Route::middleware('auth')->group(function () {
     Route::get('/perubahan-data', [ChangeFlagController::class, 'index'])->name('flags.index');
     Route::post('/perubahan-data/{flag}/tinjau', [ChangeFlagController::class, 'review'])->whereNumber('flag')->name('flags.review');
 });
-
-

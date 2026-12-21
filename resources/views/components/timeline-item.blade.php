@@ -23,7 +23,7 @@
                     @foreach ($event->detail as $label => $value)
                         <div>
                             <dt class="text-slate-500">{{ $label }}</dt>
-                            <dd class="font-medium break-words">{{ $value }}</dd>
+                            <dd class="font-medium break-words">{{ is_scalar($value) ? $value : json_encode($value) }}</dd>
                         </div>
                     @endforeach
                 </dl>
@@ -31,9 +31,13 @@
             @if ($event->description)
                 <p class="text-slate-600">{{ $event->description }}</p>
             @endif
-            @if ($sourceUrl)
-                <a href="{{ $sourceUrl }}" class="inline-block text-slate-700 underline">Lihat data asal</a>
-            @endif
+            <div class="flex flex-wrap gap-4">
+                <a href="{{ route('employees.timeline.event', [$event->employee_id, $event->id]) }}"
+                   class="inline-block text-slate-700 underline">Halaman detail</a>
+                @if ($sourceUrl)
+                    <a href="{{ $sourceUrl }}" class="inline-block text-slate-700 underline">Lihat data asal</a>
+                @endif
+            </div>
         </div>
     </div>
 </li>

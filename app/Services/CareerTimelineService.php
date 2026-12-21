@@ -24,7 +24,14 @@ class CareerTimelineService
         'koreksi' => 'Koreksi',
     ];
 
-    /** Peristiwa dari data induk pegawai (TMT CPNS/PPNS). */
+    /** Kolom rujukan sumber pada employee_career_events. */
+    public const SOURCE_COLUMNS = [
+        'rank_history_id', 'position_history_id', 'education_id',
+        'kgb_record_id', 'kgb_postponement_id', 'promotion_record_id',
+        'functional_position_record_id', 'retirement_record_id',
+    ];
+
+    /** Peristiwa dari data induk pegawai (TMT CPNS/PNS). */
     public function syncMaster(Employee $employee): void
     {
         $pppk = $employee->employment_type === 'PPPK';
@@ -104,6 +111,8 @@ class CareerTimelineService
     public function syncEducation(EmployeeEducation $education): void
     {
         if (! $education->graduation_year) {
+            $this->forgetSource('education_id', $education->id);
+
             return;
         }
 
@@ -140,6 +149,37 @@ class CareerTimelineService
         foreach ($employee->educations()->get() as $education) {
             $this->syncEducation($education);
         }
+    }
+
+    /**
+     * Pintu pencatatan untuk modul lain (KGB, penundaan, pangkat, jabatan, pensiun).
+     * Idempoten: memanggil dua kali untuk sumber yang sama tetap menghasilkan satu peristiwa.
+     *
+     * @param  array{category: string, event_date: string, title: string, detail?: array, description?: string|null}  $attributes
+     */
+    public function recordSource(string $column, int $sourceId, int $employeeId, array $attributes): EmployeeCareerEvent
+    {
+        if (! in_array($column, self::SOURCE_COLUMNS, true)) {
+            throw new \InvalidArgumentException("Kolom sumber tidak dikenal: {$column}");
+        }
+        if (! array_key_exists($attributes['category'] ?? '', EmployeeCareerEvent::CATEGORIES)) {
+            throw new \InvalidArgumentException('Kategori timeline tidak dikenal.');
+        }
+
+        return EmployeeCareerEvent::updateOrCreate(
+            [$column => $sourceId],
+            $attributes + ['employee_id' => $employeeId, 'date_precision' => 'day', 'origin' => 'system']
+        );
+    }
+
+    /** Menghapus peristiwa timeline milik satu sumber (dipakai saat baris sumber dihapus). */
+    public function forgetSource(string $column, int $sourceId): void
+    {
+        if (! in_array($column, self::SOURCE_COLUMNS, true)) {
+            throw new \InvalidArgumentException("Kolom sumber tidak dikenal: {$column}");
+        }
+
+        EmployeeCareerEvent::where($column, $sourceId)->delete();
     }
 
     public function rebuildAll(): int

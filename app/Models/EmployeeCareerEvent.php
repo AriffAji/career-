@@ -58,4 +58,15 @@ class EmployeeCareerEvent extends Model
 
         return null;
     }
+
+    /** Nama sumber transaksi untuk label tombol, bila ada. */
+    public function sourceLabel(): ?string
+    {
+        return match (true) {
+            (bool) $this->rank_history_id => 'Riwayat pangkat',
+            (bool) $this->position_history_id => 'Riwayat jabatan',
+            (bool) $this->education_id => 'Data pendidikan',
+            default => null,
+        };
+    }
 }
