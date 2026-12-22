@@ -11,6 +11,7 @@ use App\Http\Controllers\TimelineController;
 use App\Http\Controllers\TimelineEventController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\TimelinePrintController;
+use App\Http\Controllers\EmployeeKgbController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -75,4 +76,10 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('employee')->name('employees.timeline.print');
     Route::get('/pegawai/{employee}/timeline/pdf', [TimelinePrintController::class, 'pdf'])
         ->whereNumber('employee')->name('employees.timeline.pdf');
+
+     // KGB per pegawai
+    Route::get('/pegawai/{employee}/kgb', [EmployeeKgbController::class, 'show'])->whereNumber('employee')->name('employees.kgb.show');
+    Route::post('/pegawai/{employee}/kgb/jadwal', [EmployeeKgbController::class, 'ensure'])->whereNumber('employee')->name('employees.kgb.ensure');
+    Route::post('/pegawai/{employee}/kgb/{record}/penundaan', [EmployeeKgbController::class, 'postpone'])
+        ->whereNumber(['employee', 'record'])->name('employees.kgb.postpone');
 });

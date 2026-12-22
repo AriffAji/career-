@@ -96,6 +96,7 @@
                 :class="tab === 'riwayat' ? 'border-slate-800 text-slate-900' : 'border-transparent text-slate-500'"
                 class="px-4 py-2 border-b-2 font-medium whitespace-nowrap">Riwayat</button>
         <a href="{{ route('employees.timeline', $employee) }}" class="px-4 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-900 font-medium whitespace-nowrap">Timeline karier</a>
+        <a href="{{ route('employees.kgb.show', $employee) }}" class="px-4 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-900 font-medium whitespace-nowrap">KGB</a>
         <a href="{{ route('employees.documents.index', $employee) }}" class="px-4 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-900 font-medium whitespace-nowrap">Dokumen</a>
     </div>
 
