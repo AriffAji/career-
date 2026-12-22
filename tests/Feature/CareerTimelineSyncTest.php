@@ -98,13 +98,21 @@ class CareerTimelineSyncTest extends TestCase
     public function test_record_source_is_idempotent_for_future_modules(): void
     {
         $e = $this->employee();
+        $record = \App\Models\KgbRecord::create([
+            'employee_id' => $e->id,
+            'basis_type' => 'tmt_pns',
+            'cycle_years' => 2,
+            'planned_tmt' => '2021-03-01',
+            'status' => 'upcoming',
+        ]);
+
         $svc = app(CareerTimelineService::class);
         $attrs = ['category' => 'kgb', 'event_date' => '2021-03-01', 'title' => 'KGB 2021'];
 
-        $svc->recordSource('kgb_record_id', 99, $e->id, $attrs);
-        $svc->recordSource('kgb_record_id', 99, $e->id, ['title' => 'KGB 2021 (revisi)'] + $attrs);
+        $svc->recordSource('kgb_record_id', $record->id, $e->id, $attrs);
+        $svc->recordSource('kgb_record_id', $record->id, $e->id, ['title' => 'KGB 2021 (revisi)'] + $attrs);
 
-        $events = EmployeeCareerEvent::where('kgb_record_id', 99)->get();
+        $events = EmployeeCareerEvent::where('kgb_record_id', $record->id)->get();
         $this->assertCount(1, $events);
         $this->assertSame('KGB 2021 (revisi)', $events->first()->title);
     }
