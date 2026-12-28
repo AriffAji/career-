@@ -14,7 +14,7 @@ class KgbRecord extends Model
         'employee_id', 'previous_record_id', 'basis_type', 'cycle_years', 'planned_tmt', 'effective_tmt', 'status',
         'rank_name_used', 'grade_used', 'service_years_used', 'service_months_used',
         'salary_table_id', 'old_salary', 'new_salary',
-        'sk_number', 'sk_date', 'sk_document_id', 'notes',
+        'sk_number', 'sk_date', 'sk_document_id', 'notes',   'verified_at' => 'datetime',
     ];
 
     protected function casts(): array

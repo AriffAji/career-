@@ -9,6 +9,7 @@
         'kgb_sebelumnya' => 'dihitung dari TMT KGB terakhir',
         'penundaan' => 'mengikuti TMT hasil penundaan',
         'jadwal_berjalan' => 'jadwal yang sedang berjalan',
+        'manual' => 'dicatat manual dari daftar',
     ];
 @endphp
 
@@ -69,10 +70,19 @@
                         {{ $basisLabels[$record->basis_type] ?? $record->basis_type }} · TMT efektif: {{ $fmt($record->effective_tmt) }}
                     </div>
                 </div>
-                <span class="inline-flex rounded-full bg-slate-100 text-slate-700 px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ring-slate-200">
-                    {{ $record->status->label() }}
-                </span>
+                  <div class="flex items-center gap-2">
+                    @if ($record->verified_at)
+                        <span class="inline-flex rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ring-emerald-200">Terverifikasi</span>
+                    @endif
+                    <span class="inline-flex rounded-full bg-slate-100 text-slate-700 px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ring-slate-200">
+                        {{ $record->status->label() }}
+                    </span>
+                </div>
             </div>
+
+             @if ($record->notes)
+                <p class="mt-2 text-xs text-slate-500">{{ $record->notes }}</p>
+            @endif
 
             @if ($record->postponements->isNotEmpty())
                 <div class="mt-3 text-sm">
