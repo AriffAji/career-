@@ -180,4 +180,25 @@ class KgbScheduleService
     {
         return new KgbScheduleResult($date, null, null, null, true, $reason, false, $cycle);
     }
+
+        /** Perkiraan jadwal berikutnya dari TMT PNS. Hanya untuk urutan prioritas, tidak pernah disimpan. */
+    public function estimateNext(Employee $employee, ?CarbonInterface $today = null): ?CarbonImmutable
+    {
+        if (! $employee->pns_tmt) {
+            return null;
+        }
+
+        $today = CarbonImmutable::instance($today ?? now())->startOfDay();
+        $cycle = $this->cycleYears();
+        $base = CarbonImmutable::instance($employee->pns_tmt)->startOfDay();
+
+        for ($i = 1; $i <= 60; $i++) {
+            $date = $base->addYearsNoOverflow($cycle * $i);
+            if ($date->gte($today)) {
+                return $date;
+            }
+        }
+
+        return null;
+    }
 }

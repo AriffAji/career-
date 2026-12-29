@@ -10,6 +10,10 @@ use App\Services\KgbScheduleService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 
+use App\Http\Requests\KgbManualScheduleRequest;
+use App\Services\KgbScheduleImportService;
+use Carbon\CarbonImmutable;
+
 class EmployeeKgbController extends Controller
 {
     public function __construct(
@@ -49,5 +53,21 @@ class EmployeeKgbController extends Controller
 
         return redirect()->route('employees.kgb.show', $employee)
             ->with('status', 'Penundaan KGB dicatat. Jadwal awal tetap tersimpan.');
+    }
+
+    public function storeSchedule(KgbManualScheduleRequest $request, Employee $employee, KgbScheduleImportService $importer): RedirectResponse
+    {
+        $result = $importer->recordOne(
+            $employee,
+            CarbonImmutable::parse($request->validated('planned_tmt')),
+            $request->validated('note'),
+            $request->boolean('verified'),
+        );
+
+        $back = redirect()->route('employees.kgb.show', $employee);
+
+        return $result['ok']
+            ? $back->with('status', $result['message'])
+            : $back->withErrors(['planned_tmt' => $result['message']])->withInput();
     }
 }

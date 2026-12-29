@@ -12,6 +12,7 @@ use App\Http\Controllers\TimelineEventController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\TimelinePrintController;
 use App\Http\Controllers\EmployeeKgbController;
+use App\Http\Controllers\KgbIndexController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -82,4 +83,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/pegawai/{employee}/kgb/jadwal', [EmployeeKgbController::class, 'ensure'])->whereNumber('employee')->name('employees.kgb.ensure');
     Route::post('/pegawai/{employee}/kgb/{record}/penundaan', [EmployeeKgbController::class, 'postpone'])
         ->whereNumber(['employee', 'record'])->name('employees.kgb.postpone');
+
+
+    // Monitoring KGB
+    Route::get('/kgb', KgbIndexController::class)->name('kgb.index');
+    Route::post('/pegawai/{employee}/kgb/jadwal-manual', [EmployeeKgbController::class, 'storeSchedule'])
+        ->whereNumber('employee')->name('employees.kgb.schedule.store');
 });

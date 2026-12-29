@@ -201,8 +201,9 @@ class KgbScheduleImportService
 
     private function plan(array $row): array
     {
-        $label = "baris {$row['line']} (NIP …".substr($row['nip'], -4).')';
-        $fail = fn (string $action, string $message) => ['action' => $action, 'label' => $label, 'message' => "{$label}: {$message}"];
+        $single = ($row['line'] ?? 0) === 0; // form satu pegawai: pesan tanpa awalan "baris"
+        $label = $single ? 'Jadwal' : "baris {$row['line']} (NIP …".substr($row['nip'], -4).')';
+        $fail = fn (string $action, string $message) => ['action' => $action, 'label' => $label, 'message' => $single ? $message : "{$label}: {$message}"];
 
         $employee = Employee::where('nip', $row['nip'])->first();
         if (! $employee) {
@@ -247,7 +248,7 @@ class KgbScheduleImportService
             'cycle_years' => $this->schedule->cycleYears(),
             'planned_tmt' => $row['date']->toDateString(),
             'status' => KgbStatus::Upcoming->value,
-            'notes' => $row['note'] ? 'Catatan daftar: '.$row['note'] : null,
+            'notes' => $row['note'] ? 'Catatan: '.$row['note'] : null,
         ]);
         $record->forceFill(['verified_at' => $row['verified'] ? now() : null])->save();
 
@@ -280,5 +281,37 @@ class KgbScheduleImportService
         }
 
         return null;
+    }
+
+        /**
+     * Mencatat satu jadwal KGB berikutnya (form per pegawai). Aturannya sama dengan impor.
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function recordOne(Employee $employee, CarbonImmutable $date, ?string $note = null, bool $verified = false): array
+    {
+        $plan = $this->plan([
+            'line' => 0, 'nip' => $employee->nip, 'date' => $date->startOfDay(),
+            'verified' => $verified, 'note' => $note !== null && trim($note) !== '' ? trim($note) : null,
+        ]);
+
+        switch ($plan['action']) {
+            case 'create':
+                DB::transaction(fn () => $this->create($employee, $plan['row']));
+
+                return ['ok' => true, 'message' => 'Jadwal KGB '.$date->format('d-m-Y').' dicatat sebagai jadwal manual.'];
+
+            case 'exists':
+                if ($plan['verify']) {
+                    $plan['record']->forceFill(['verified_at' => now()])->save();
+
+                    return ['ok' => true, 'message' => 'Jadwal itu sudah tercatat; kini ditandai terverifikasi.'];
+                }
+
+                return ['ok' => true, 'message' => 'Jadwal dengan tanggal itu sudah tercatat.'];
+
+            default:
+                return ['ok' => false, 'message' => $plan['message']];
+        }
     }
 }

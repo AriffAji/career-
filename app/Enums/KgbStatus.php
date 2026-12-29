@@ -28,4 +28,10 @@ enum KgbStatus: string
             self::Dibatalkan => 'Dibatalkan / dikoreksi',
         };
     }
+
+    /** Jadwal yang masih berjalan (belum selesai, ditunda, atau dibatalkan). */
+    public function isOpen(): bool
+    {
+        return ! in_array($this, [self::Selesai, self::Ditunda, self::Dibatalkan], true);
+    }
 }

@@ -57,6 +57,31 @@
     @endif
 </div>
 
+@if (! $result->openRecord && $employee->employment_type !== 'PPPK')
+    <div class="bg-white rounded-xl border border-slate-200 p-6 mb-6">
+        <h3 class="font-semibold mb-1">Catat jadwal KGB berikutnya</h3>
+        <p class="text-sm text-slate-500 mb-4">Untuk jadwal yang sudah Anda ketahui. Dicatat sebagai jadwal manual dan belum dianggap terealisasi.</p>
+        <form method="POST" action="{{ route('employees.kgb.schedule.store', $employee) }}" class="grid gap-4 sm:grid-cols-2">
+            @csrf
+            <div>
+                <label for="planned_tmt" class="block text-sm font-medium mb-1">Tanggal jadwal KGB *</label>
+                <input id="planned_tmt" type="date" name="planned_tmt" value="{{ old('planned_tmt') }}" class="{{ $input }}">
+            </div>
+            <div>
+                <label for="note" class="block text-sm font-medium mb-1">Catatan</label>
+                <input id="note" type="text" name="note" value="{{ old('note') }}" class="{{ $input }}">
+            </div>
+            <label class="sm:col-span-2 flex items-center gap-2 text-sm">
+                <input type="checkbox" name="verified" value="1" @checked(old('verified'))>
+                Sudah saya periksa (tandai terverifikasi)
+            </label>
+            <div class="sm:col-span-2">
+                <button class="bg-slate-800 hover:bg-slate-900 text-white rounded-lg px-5 py-2 text-sm font-medium">Simpan jadwal</button>
+            </div>
+        </form>
+    </div>
+@endif
+
 {{-- Daftar catatan KGB --}}
 <div class="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">
     <div class="px-6 py-4 border-b border-slate-100 font-semibold">Catatan KGB ({{ $records->count() }})</div>
