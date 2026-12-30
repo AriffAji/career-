@@ -28,4 +28,19 @@ class KgbNotification extends Model
     {
         return $this->belongsTo(KgbRecord::class, 'kgb_record_id');
     }
+
+        public function scopeActive($query)
+    {
+        return $query->whereNull('superseded_at');
+    }
+
+    public function scopeUnread($query)
+    {
+        return $query->whereNull('superseded_at')->whereNull('read_at');
+    }
+
+    public static function unreadCount(): int
+    {
+        return static::unread()->count();
+    }
 }

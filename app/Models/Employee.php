@@ -116,4 +116,9 @@ class Employee extends Model
     {
         return $this->hasMany(\App\Models\KgbRecord::class)->orderBy('planned_tmt');
     }
+
+    public function promotionRecords(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\PromotionRecord::class)->orderByDesc('planned_tmt');
+    }
 }

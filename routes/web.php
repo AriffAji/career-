@@ -14,6 +14,8 @@ use App\Http\Controllers\TimelinePrintController;
 use App\Http\Controllers\EmployeeKgbController;
 use App\Http\Controllers\KgbIndexController;
 use App\Http\Controllers\KgbDraftController;
+use App\Http\Controllers\EmployeePromotionController;
+use App\Http\Controllers\PromotionIndexController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -98,4 +100,12 @@ Route::middleware('auth')->group(function () {
         ->whereNumber(['employee', 'record'])->name('employees.kgb.draft.generate');
     Route::get('/pegawai/{employee}/kgb/{record}/draft/{generated}/unduh', [KgbDraftController::class, 'download'])
         ->whereNumber(['employee', 'record', 'generated'])->name('employees.kgb.draft.download');
+
+
+    // Kenaikan pangkat
+    Route::get('/kenaikan-pangkat', PromotionIndexController::class)->name('promotions.index');
+    Route::get('/pegawai/{employee}/pangkat', [EmployeePromotionController::class, 'show'])
+        ->whereNumber('employee')->name('employees.promotion.show');
+    Route::post('/pegawai/{employee}/pangkat/rencana', [EmployeePromotionController::class, 'store'])
+        ->whereNumber('employee')->name('employees.promotion.store');
 });

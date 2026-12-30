@@ -5,13 +5,14 @@
         ['Data Pegawai', 'employees.index', ['employees.index', 'employees.create', 'employees.show', 'imports.*', 'flags.*'], null],
         ['Career Timeline', 'employees.index', ['employees.timeline*'], 'Pilih pegawai dulu'],
         ['KGB', 'kgb.index', ['kgb.*', 'employees.kgb.*'], null],
-        ['Kenaikan Pangkat', null, [], 'Hari 24-25'],
+        ['Kenaikan Pangkat', 'promotions.index', ['promotions.*', 'employees.promotion.*'], null],
         ['Kenaikan Jabatan', null, [], 'Hari 26-27'],
         ['Pensiun', null, [], 'Hari 28-29'],
         ['Dokumen', 'employees.index', ['employees.documents.*'], 'Pilih pegawai dulu'],
         ['Laporan', null, [], 'Hari 32-33'],
         ['Pengaturan', null, [], 'Menyusul'],
     ];
+    $kgbUnread = \App\Models\KgbNotification::unreadCount();
 @endphp
 <aside class="fixed inset-y-0 left-0 w-64 bg-slate-900 text-slate-200 z-40 transform transition-transform lg:translate-x-0"
        :class="sidebar ? 'translate-x-0' : '-translate-x-full'">
@@ -24,7 +25,12 @@
             @if ($route)
                 <a href="{{ route($route) }}"
                    class="block px-3 py-2 rounded-lg text-sm {{ $active ? 'bg-slate-700 text-white' : 'hover:bg-slate-800' }}">
-                    {{ $label }}
+                    <span class="flex items-center justify-between">
+                        <span>{{ $label }}</span>
+                        @if ($route === 'kgb.index' && $kgbUnread > 0)
+                            <span data-kgb-unread="{{ $kgbUnread }}" class="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-semibold text-slate-900">{{ $kgbUnread }}</span>
+                        @endif
+                    </span>
                     @if ($hint)
                         <span class="block text-[10px] {{ $active ? 'text-slate-300' : 'text-slate-500' }}">{{ $hint }}</span>
                     @endif
