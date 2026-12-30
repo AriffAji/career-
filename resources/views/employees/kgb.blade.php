@@ -140,6 +140,10 @@
                 </details>
             @endif
 
+             @if ($record->status->value !== 'dibatalkan')
+                <a href="{{ route('employees.kgb.draft', [$employee, $record]) }}" class="mt-3 inline-block text-sm underline">Draft SK KGB</a>
+            @endif
+
             @if ($blocked[$record->id] === null)
                 <details class="mt-3">
                     <summary class="cursor-pointer text-sm font-medium text-slate-700">Catat penundaan</summary>

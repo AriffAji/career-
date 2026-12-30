@@ -79,4 +79,9 @@ class KgbRecord extends Model
         return $this->status->isOpen()
             && $this->planned_tmt->lt(CarbonImmutable::instance($today ?? now())->startOfDay());
     }
+
+    public function generatedDocuments(): HasMany
+    {
+        return $this->hasMany(GeneratedDocument::class)->latest('id');
+    }
 }

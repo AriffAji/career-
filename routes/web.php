@@ -13,6 +13,7 @@ use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\TimelinePrintController;
 use App\Http\Controllers\EmployeeKgbController;
 use App\Http\Controllers\KgbIndexController;
+use App\Http\Controllers\KgbDraftController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -89,4 +90,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/kgb', KgbIndexController::class)->name('kgb.index');
     Route::post('/pegawai/{employee}/kgb/jadwal-manual', [EmployeeKgbController::class, 'storeSchedule'])
         ->whereNumber('employee')->name('employees.kgb.schedule.store');
+
+    // Draft SK KGB
+    Route::get('/pegawai/{employee}/kgb/{record}/draft', [KgbDraftController::class, 'show'])
+        ->whereNumber(['employee', 'record'])->name('employees.kgb.draft');
+    Route::post('/pegawai/{employee}/kgb/{record}/draft', [KgbDraftController::class, 'generate'])
+        ->whereNumber(['employee', 'record'])->name('employees.kgb.draft.generate');
+    Route::get('/pegawai/{employee}/kgb/{record}/draft/{generated}/unduh', [KgbDraftController::class, 'download'])
+        ->whereNumber(['employee', 'record', 'generated'])->name('employees.kgb.draft.download');
 });
