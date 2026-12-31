@@ -165,4 +165,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/checklist', 'checklist')->name('checklist');
         Route::post('/selesai', 'finalize')->name('finalize');
     });
+
+    Route::controller(\App\Http\Controllers\ReportController::class)->prefix('/laporan')->name('reports.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/cetak', 'print')->name('print');
+        Route::get('/pdf', 'pdf')->name('pdf');
+        Route::get('/excel', 'excel')->name('excel');
+    });
 });
