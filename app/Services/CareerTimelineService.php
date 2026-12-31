@@ -69,6 +69,7 @@ class CareerTimelineService
             ['rank_history_id' => $history->id],
             [
                 'employee_id' => $history->employee_id,
+                'promotion_record_id' => $history->promotion_record_id,
                 'category' => 'pangkat',
                 'event_date' => $history->effective_tmt->toDateString(),
                 'date_precision' => 'day',

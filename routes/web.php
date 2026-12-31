@@ -108,4 +108,22 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('employee')->name('employees.promotion.show');
     Route::post('/pegawai/{employee}/pangkat/rencana', [EmployeePromotionController::class, 'store'])
         ->whereNumber('employee')->name('employees.promotion.store');
+
+    Route::controller(\App\Http\Controllers\PromotionRecordController::class)
+        ->prefix('/pegawai/{employee}/pangkat/{record}')->name('employees.promotion.record.')
+        ->whereNumber(['employee', 'record'])->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::put('/', 'update')->name('update');
+            Route::post('/status', 'status')->name('status');
+            Route::post('/checklist', 'checklist')->name('checklist');
+            Route::post('/checklist/ambil', 'sync')->name('sync');
+            Route::post('/selesai', \App\Http\Controllers\PromotionFinalizeController::class)->name('finalize');
+        });
+
+    Route::controller(\App\Http\Controllers\PromotionRequirementController::class)
+        ->prefix('/kenaikan-pangkat/persyaratan')->name('promotions.requirements.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::post('/{requirement}/aktif', 'toggle')->whereNumber('requirement')->name('toggle');
+        });
 });

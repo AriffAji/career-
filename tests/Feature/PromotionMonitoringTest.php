@@ -231,7 +231,7 @@ class PromotionMonitoringTest extends TestCase
         PromotionRecord::query()->update(['status' => PromotionStatus::Dibatalkan->value]);
         $this->post(route('employees.promotion.store', $e), ['planned_tmt' => '2027-10-01'])->assertSessionHasNoErrors();
 
-        PromotionRecord::where('planned_tmt', '2027-10-01')->update(['status' => PromotionStatus::Selesai->value]);
+        PromotionRecord::whereDate('planned_tmt', '2027-10-01')->update(['status' => PromotionStatus::Selesai->value]);
         $this->post(route('employees.promotion.store', $e), ['planned_tmt' => '2028-04-01'])->assertSessionHasNoErrors();
 
         $this->assertSame(3, PromotionRecord::count());

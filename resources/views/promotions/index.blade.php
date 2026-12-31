@@ -10,6 +10,8 @@
 
 <x-page-header title="Monitoring Kenaikan Pangkat" subtitle="Fakta pangkat pegawai dan rencana yang Anda catat." />
 
+<a href="{{ route('promotions.requirements.index') }}" class="inline-block mb-4 text-sm text-slate-600 underline">Atur persyaratan (checklist)</a>
+
 <div class="grid gap-3 grid-cols-2 lg:grid-cols-3 mb-6">
     <x-stat-card label="Pegawai (PNS aktif)" :value="$summary['total']" hint="PPPK tidak termasuk" />
     <x-stat-card label="Punya rencana berjalan" :value="$summary['with_plan']" hint="rencana yang Anda catat" />
@@ -25,7 +27,7 @@
                 <option value="{{ $department->id }}" @selected((string) ($filters['department'] ?? '') === (string) $department->id)>{{ $department->name }}</option>
             @endforeach
         </select>
-        <input type="text" name="grade" value="{{ $filters['grade'] ?? '' }}" placeholder="Golongan (mis. III/b)" class="{{ $input }}">
+        <input type="text" name="grade" value="{{ $filters['grade'] ?? '' }}" placeholder="Golongan ruang (mis. III/b)" class="{{ $input }}">
         <select name="plan" class="{{ $input }}">
             <option value="">Semua rencana</option>
             <option value="belum_ada" @selected(($filters['plan'] ?? null) === 'belum_ada')>Belum ada rencana berjalan</option>
@@ -54,7 +56,7 @@
             <thead class="bg-slate-50 text-left text-slate-600">
                 <tr>
                     <th class="px-4 py-3 font-medium">Pegawai</th>
-                    <th class="px-4 py-3 font-medium">Pangkat / Gol.</th>
+                    <th class="px-4 py-3 font-medium">Pangkat / golongan ruang</th>
                     <th class="px-4 py-3 font-medium">TMT pangkat terakhir</th>
                     <th class="px-4 py-3 font-medium">Lama di pangkat</th>
                     <th class="px-4 py-3 font-medium">Masa kerja</th>

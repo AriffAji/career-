@@ -20,7 +20,7 @@
 @endif
 
 <div class="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-6">
-    <x-stat-card label="Pangkat / golongan" :value="trim(($facts['rank_name'] ?? '-').' '.($facts['grade'] ? '('.$facts['grade'].')' : ''))" />
+    <x-stat-card label="Pangkat / golongan ruang" :value="trim(($facts['rank_name'] ?? '-').' '.($facts['grade'] ? '('.$facts['grade'].')' : ''))" />
     <x-stat-card label="TMT pangkat terakhir" :value="$fmt($facts['last_tmt'])" />
     <x-stat-card label="Lama di pangkat" :value="$facts['in_rank'] ?? '-'" />
     <x-stat-card label="Masa kerja" :value="$facts['service'] ?? '-'" :hint="$facts['service_since'] ? 'sejak '.$fmt($facts['service_since']) : null" />
@@ -41,7 +41,7 @@
                 <input id="planned_tmt" type="date" name="planned_tmt" value="{{ old('planned_tmt') }}" class="{{ $input }}">
             </div>
             <div>
-                <label for="target_grade" class="block text-sm font-medium mb-1">Golongan tujuan (opsional)</label>
+                <label for="target_grade" class="block text-sm font-medium mb-1">Golongan ruang tujuan (opsional)</label>
                 <input id="target_grade" type="text" name="target_grade" value="{{ old('target_grade') }}" placeholder="mis. III/b" class="{{ $input }}">
             </div>
             <div>
@@ -69,7 +69,7 @@
         @forelse ($records as $r)
             <li class="px-6 py-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <div class="font-medium">TMT rencana {{ $fmt($r->planned_tmt) }}</div>
+                    <a href="{{ route('employees.promotion.record.show', [$employee, $r]) }}" class="font-medium underline">TMT rencana {{ $fmt($r->planned_tmt) }}</a>
                     <div class="text-xs text-slate-500">
                         dari {{ $r->old_rank_name ?? '-' }} {{ $r->old_grade ? '('.$r->old_grade.')' : '' }}
                         @if ($r->new_grade || $r->new_rank_name) → {{ $r->new_rank_name ?? '' }} {{ $r->new_grade ? '('.$r->new_grade.')' : '' }} @endif
@@ -92,7 +92,7 @@
                 <tr>
                     <th class="px-6 py-2 font-medium">TMT</th>
                     <th class="px-6 py-2 font-medium">Pangkat</th>
-                    <th class="px-6 py-2 font-medium">Golongan</th>
+                    <th class="px-6 py-2 font-medium">Golongan ruang</th>
                     <th class="px-6 py-2 font-medium">Asal data</th>
                 </tr>
             </thead>

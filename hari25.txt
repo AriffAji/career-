@@ -1,0 +1,4447 @@
+﻿
+===== routes\web.php =====
+
+<?php
+
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\ChangeFlagController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\ImportController;
+use App\Http\Controllers\TimelineController;
+use App\Http\Controllers\TimelineEventController;
+use App\Http\Controllers\EmployeeDocumentController;
+use App\Http\Controllers\TimelinePrintController;
+use App\Http\Controllers\EmployeeKgbController;
+use App\Http\Controllers\KgbIndexController;
+use App\Http\Controllers\KgbDraftController;
+use App\Http\Controllers\EmployeePromotionController;
+use App\Http\Controllers\PromotionIndexController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+
+    Route::get('/lupa-password', [PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/lupa-password', [PasswordResetController::class, 'email'])->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'form'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])->name('password.update');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/', fn () => redirect()->route('dashboard'));
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('/akun/password', [PasswordController::class, 'edit'])->name('account.password');
+    Route::put('/akun/password', [PasswordController::class, 'update'])->name('account.password.update');
+
+    // Pegawai (rute statis "tambah" harus sebelum rute {employee})
+    Route::get('/pegawai', [EmployeeController::class, 'index'])->name('employees.index');
+    Route::get('/pegawai/tambah', [EmployeeController::class, 'create'])->name('employees.create');
+    Route::post('/pegawai', [EmployeeController::class, 'store'])->name('employees.store');
+    Route::get('/pegawai/{employee}', [EmployeeController::class, 'show'])->whereNumber('employee')->name('employees.show');
+
+    // Career timeline
+    Route::get('/pegawai/{employee}/timeline', [TimelineController::class, 'show'])->whereNumber('employee')->name('employees.timeline');
+    Route::get('/pegawai/{employee}/timeline/{event}', [TimelineEventController::class, 'show'])
+        ->whereNumber(['employee', 'event'])->name('employees.timeline.event');
+
+    // Impor Excel
+    Route::get('/impor-pegawai', [ImportController::class, 'index'])->name('imports.index');
+    Route::post('/impor-pegawai', [ImportController::class, 'store'])->name('imports.store');
+    Route::get('/impor-pegawai/{batch}/mapping', [ImportController::class, 'mapping'])->whereNumber('batch')->name('imports.mapping');
+    Route::post('/impor-pegawai/{batch}/mapping', [ImportController::class, 'saveMapping'])->whereNumber('batch')->name('imports.mapping.save');
+    Route::get('/impor-pegawai/{batch}/preview', [ImportController::class, 'preview'])->whereNumber('batch')->name('imports.preview');
+    Route::post('/impor-pegawai/{batch}/batal', [ImportController::class, 'cancel'])->whereNumber('batch')->name('imports.cancel');
+
+    Route::post('/impor-pegawai/{batch}/validasi', [ImportController::class, 'validateBatch'])->whereNumber('batch')->name('imports.validate');
+    Route::get('/impor-pegawai/{batch}/laporan', [ImportController::class, 'report'])->whereNumber('batch')->name('imports.report');
+    Route::get('/impor-pegawai/{batch}/laporan-kesalahan', [ImportController::class, 'errorReport'])->whereNumber('batch')->name('imports.errors');
+
+    Route::get('/impor-pegawai/{batch}/konfirmasi', [ImportController::class, 'confirm'])->whereNumber('batch')->name('imports.confirm');
+    Route::post('/impor-pegawai/{batch}/sinkronisasi', [ImportController::class, 'sync'])->whereNumber('batch')->name('imports.sync');
+    Route::get('/impor-pegawai/{batch}/hasil', [ImportController::class, 'result'])->whereNumber('batch')->name('imports.result');
+
+    Route::get('/perubahan-data', [ChangeFlagController::class, 'index'])->name('flags.index');
+    Route::post('/perubahan-data/{flag}/tinjau', [ChangeFlagController::class, 'review'])->whereNumber('flag')->name('flags.review');
+
+    // Dokumen pegawai (disimpan privat, hanya lewat route ini)
+    Route::get('/pegawai/{employee}/dokumen', [EmployeeDocumentController::class, 'index'])->whereNumber('employee')->name('employees.documents.index');
+    Route::post('/pegawai/{employee}/dokumen', [EmployeeDocumentController::class, 'store'])->whereNumber('employee')->name('employees.documents.store');
+    Route::post('/pegawai/{employee}/dokumen/{document}/ganti', [EmployeeDocumentController::class, 'replace'])
+        ->whereNumber(['employee', 'document'])->name('employees.documents.replace');
+    Route::get('/pegawai/{employee}/dokumen/{document}/unduh', [EmployeeDocumentController::class, 'download'])
+        ->whereNumber(['employee', 'document'])->name('employees.documents.download');
+    Route::get('/pegawai/{employee}/dokumen/{document}/lihat', [EmployeeDocumentController::class, 'preview'])
+        ->whereNumber(['employee', 'document'])->name('employees.documents.preview');
+
+    Route::get('/pegawai/{employee}/timeline/cetak', [TimelinePrintController::class, 'print'])
+        ->whereNumber('employee')->name('employees.timeline.print');
+    Route::get('/pegawai/{employee}/timeline/pdf', [TimelinePrintController::class, 'pdf'])
+        ->whereNumber('employee')->name('employees.timeline.pdf');
+
+     // KGB per pegawai
+    Route::get('/pegawai/{employee}/kgb', [EmployeeKgbController::class, 'show'])->whereNumber('employee')->name('employees.kgb.show');
+    Route::post('/pegawai/{employee}/kgb/jadwal', [EmployeeKgbController::class, 'ensure'])->whereNumber('employee')->name('employees.kgb.ensure');
+    Route::post('/pegawai/{employee}/kgb/{record}/penundaan', [EmployeeKgbController::class, 'postpone'])
+        ->whereNumber(['employee', 'record'])->name('employees.kgb.postpone');
+
+
+    // Monitoring KGB
+    Route::get('/kgb', KgbIndexController::class)->name('kgb.index');
+    Route::post('/pegawai/{employee}/kgb/jadwal-manual', [EmployeeKgbController::class, 'storeSchedule'])
+        ->whereNumber('employee')->name('employees.kgb.schedule.store');
+
+    // Draft SK KGB
+    Route::get('/pegawai/{employee}/kgb/{record}/draft', [KgbDraftController::class, 'show'])
+        ->whereNumber(['employee', 'record'])->name('employees.kgb.draft');
+    Route::post('/pegawai/{employee}/kgb/{record}/draft', [KgbDraftController::class, 'generate'])
+        ->whereNumber(['employee', 'record'])->name('employees.kgb.draft.generate');
+    Route::get('/pegawai/{employee}/kgb/{record}/draft/{generated}/unduh', [KgbDraftController::class, 'download'])
+        ->whereNumber(['employee', 'record', 'generated'])->name('employees.kgb.draft.download');
+
+
+    // Kenaikan pangkat
+    Route::get('/kenaikan-pangkat', PromotionIndexController::class)->name('promotions.index');
+    Route::get('/pegawai/{employee}/pangkat', [EmployeePromotionController::class, 'show'])
+        ->whereNumber('employee')->name('employees.promotion.show');
+    Route::post('/pegawai/{employee}/pangkat/rencana', [EmployeePromotionController::class, 'store'])
+        ->whereNumber('employee')->name('employees.promotion.store');
+});
+
+
+===== .\app\Console\Commands\AddDocumentTemplate.php =====
+
+<?php
+
+namespace App\Console\Commands;
+
+use App\Services\DocumentGenerationService;
+use App\Services\KgbPlaceholderService;
+use Illuminate\Console\Command;
+
+class AddDocumentTemplate extends Command
+{
+    protected $signature = 'kgb:template-add
+        {file : Path file Word (.docx) yang berisi penanda seperti ${nama_pegawai}}
+        {--name= : Nama template (bawaan: Draft SK KGB)}';
+
+    protected $description = 'Mendaftarkan template Word untuk draft SK KGB';
+
+    public function handle(DocumentGenerationService $docs): int
+    {
+        try {
+            $template = $docs->registerTemplate($this->argument('file'), $this->option('name') ?: 'Draft SK KGB');
+        } catch (\Throwable $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
+
+        $variables = $template->placeholders ?? [];
+        $known = array_keys(KgbPlaceholderService::CATALOG);
+
+        $this->info('Template tersimpan: '.$template->label().'. Versi sebelumnya dinonaktifkan (tidak dihapus).');
+        $this->line('Penanda dikenali      : '.(implode(', ', array_intersect($variables, $known)) ?: '-'));
+
+        $unknown = array_diff($variables, $known);
+        if ($unknown) {
+            $this->warn('Penanda TIDAK dikenal  : '.implode(', ', $unknown).' (akan dibiarkan apa adanya di dokumen)');
+        }
+        if (! $variables) {
+            $this->warn('Tidak ada penanda ditemukan. Tulis penanda dengan format ${nama_pegawai} di dokumen Word.');
+        }
+
+        return self::SUCCESS;
+    }
+}
+
+
+===== .\app\Console\Commands\RebuildCareerTimeline.php =====
+
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\Employee;
+use App\Services\CareerTimelineService;
+use Illuminate\Console\Command;
+
+class RebuildCareerTimeline extends Command
+{
+    protected $signature = 'timeline:rebuild {--employee= : ID pegawai (kosongkan untuk semua pegawai)}';
+
+    protected $description = 'Membentuk ulang peristiwa Career Timeline dari data pegawai dan riwayat (aman dijalankan berulang)';
+
+    public function handle(CareerTimelineService $timeline): int
+    {
+        if ($id = $this->option('employee')) {
+            $employee = Employee::findOrFail($id);
+            $timeline->rebuildEmployee($employee);
+            $this->info("Timeline pegawai #{$employee->id} dibentuk ulang.");
+
+            return self::SUCCESS;
+        }
+
+        $count = $timeline->rebuildAll();
+        $this->info("Timeline {$count} pegawai dibentuk ulang.");
+
+        return self::SUCCESS;
+    }
+}
+
+
+===== .\app\Enums\PromotionStatus.php =====
+
+<?php
+
+namespace App\Enums;
+
+enum PromotionStatus: string
+{
+    case Direncanakan = 'direncanakan';
+    case MenyiapkanBerkas = 'menyiapkan_berkas';
+    case Diproses = 'diproses';
+    case Selesai = 'selesai';
+    case Dibatalkan = 'dibatalkan';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Direncanakan => 'Direncanakan',
+            self::MenyiapkanBerkas => 'Menyiapkan berkas',
+            self::Diproses => 'Diproses',
+            self::Selesai => 'Selesai',
+            self::Dibatalkan => 'Dibatalkan',
+        };
+    }
+
+    /** Rencana yang masih berjalan. */
+    public function isOpen(): bool
+    {
+        return ! in_array($this, [self::Selesai, self::Dibatalkan], true);
+    }
+
+    /** @return list<string> */
+    public static function openValues(): array
+    {
+        return array_values(array_map(fn (self $s) => $s->value, array_filter(self::cases(), fn (self $s) => $s->isOpen())));
+    }
+}
+
+
+===== .\app\Http\Controllers\EmployeeDocumentController.php =====
+
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\EmployeeDocumentRequest;
+use App\Models\Employee;
+use App\Models\EmployeeDocument;
+use App\Services\EmployeeDocumentService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
+
+class EmployeeDocumentController extends Controller
+{
+    public function __construct(private EmployeeDocumentService $documents) {}
+
+    public function index(Employee $employee): View
+    {
+        $all = $employee->documents()->orderByDesc('id')->get();
+
+        return view('employees.documents', [
+            'employee' => $employee,
+            'active' => $all->whereNull('replaced_by_id'),
+            'history' => $all->whereNotNull('replaced_by_id'),
+            'categories' => EmployeeDocument::CATEGORIES,
+        ]);
+    }
+
+    public function store(EmployeeDocumentRequest $request, Employee $employee): RedirectResponse
+    {
+        $this->documents->store($employee, $request->validated(), $request->file('file'));
+
+        return redirect()->route('employees.documents.index', $employee)->with('status', 'Dokumen berhasil diunggah.');
+    }
+
+    public function replace(EmployeeDocumentRequest $request, Employee $employee, EmployeeDocument $document): RedirectResponse
+    {
+        $this->owned($employee, $document);
+        abort_if($document->replaced_by_id, 409, 'Dokumen ini sudah pernah diganti.');
+
+        $this->documents->replace($document, $request->validated(), $request->file('file'));
+
+        return redirect()->route('employees.documents.index', $employee)->with('status', 'File dokumen diganti. File lama tersimpan di riwayat.');
+    }
+
+    public function download(Employee $employee, EmployeeDocument $document): Response
+    {
+        $this->owned($employee, $document);
+
+        $path = Storage::disk('local')->path($document->stored_path);
+        abort_unless(is_file($path), 404);
+
+        return response()->download($path, $document->original_name);
+    }
+
+    public function preview(Employee $employee, EmployeeDocument $document): Response
+    {
+        $this->owned($employee, $document);
+        abort_unless($document->previewable(), 404);
+
+        $path = Storage::disk('local')->path($document->stored_path);
+        abort_unless(is_file($path), 404);
+
+        return response()->file($path, [
+            'Content-Type' => $document->mime,
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function owned(Employee $employee, EmployeeDocument $document): void
+    {
+        abort_unless($document->employee_id === $employee->id, 404);
+    }
+}
+
+
+===== .\app\Http\Controllers\EmployeePromotionController.php =====
+
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\PromotionStatus;
+use App\Http\Requests\PromotionPlanRequest;
+use App\Models\Employee;
+use App\Services\PromotionMonitoringService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+
+class EmployeePromotionController extends Controller
+{
+    public function __construct(private PromotionMonitoringService $monitoring) {}
+
+    public function show(Employee $employee): View
+    {
+        $records = $employee->promotionRecords()->get();
+
+        return view('employees.promotion', [
+            'employee' => $employee,
+            'facts' => $this->monitoring->facts($employee),
+            'histories' => $employee->rankHistories()->reorder()->orderByDesc('effective_tmt')->orderByDesc('id')->get(),
+            'records' => $records,
+            'hasOpenPlan' => $records->contains(fn ($r) => $r->status->isOpen()),
+            'isPppk' => $employee->employment_type === 'PPPK',
+        ]);
+    }
+
+    public function store(PromotionPlanRequest $request, Employee $employee): RedirectResponse
+    {
+        $this->monitoring->createPlan($employee, $request->validated());
+
+        return redirect()->route('employees.promotion.show', $employee)
+            ->with('status', 'Rencana kenaikan pangkat dicatat. Pangkat dan riwayat pangkat belum berubah.');
+    }
+}
+
+
+===== .\app\Http\Controllers\PromotionIndexController.php =====
+
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\PromotionStatus;
+use App\Http\Requests\PromotionIndexRequest;
+use App\Models\Department;
+use App\Services\PromotionMonitoringService;
+use Illuminate\Contracts\View\View;
+
+class PromotionIndexController extends Controller
+{
+    public function __invoke(PromotionIndexRequest $request, PromotionMonitoringService $monitoring): View
+    {
+        $filters = $request->validated();
+
+        return view('promotions.index', [
+            'filters' => $filters,
+            'items' => $monitoring->overview($filters),
+            'summary' => $monitoring->summary(),
+            'departments' => Department::orderBy('name')->get(['id', 'name']),
+            'statuses' => PromotionStatus::cases(),
+        ]);
+    }
+}
+
+
+===== .\app\Http\Controllers\TimelineController.php =====
+
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\TimelineRequest;
+use App\Models\Employee;
+use App\Models\EmployeeCareerEvent;
+use App\Services\CareerTimelineService;
+
+class TimelineController extends Controller
+{
+    public function show(Employee $employee, TimelineRequest $request, CareerTimelineService $timeline)
+    {
+        $filters = $request->validated();
+
+        return view('employees.timeline', [
+            'employee' => $employee,
+            'events' => $timeline->forEmployee($employee, $filters),
+            'years' => $timeline->availableYears($employee),
+            'categories' => EmployeeCareerEvent::CATEGORIES,
+            'filters' => $filters,
+            'totalEvents' => EmployeeCareerEvent::where('employee_id', $employee->id)->count(),
+        ]);
+    }
+}
+
+
+===== .\app\Http\Controllers\TimelineEventController.php =====
+
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Employee;
+use App\Models\EmployeeCareerEvent;
+use Illuminate\Contracts\View\View;
+
+class TimelineEventController extends Controller
+{
+    public function show(Employee $employee, EmployeeCareerEvent $event): View
+    {
+        // Peristiwa harus milik pegawai pada URL; selain itu dianggap tidak ada.
+        abort_unless($event->employee_id === $employee->id, 404);
+
+        return view('employees.timeline-event', [
+            'employee' => $employee,
+            'event' => $event,
+            'category' => EmployeeCareerEvent::CATEGORIES[$event->category] ?? null,
+        ]);
+    }
+}
+
+
+===== .\app\Http\Controllers\TimelinePrintController.php =====
+
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\TimelineFilterRequest;
+use App\Models\Employee;
+use App\Models\EmployeeCareerEvent;
+use App\Services\CareerTimelineService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Contracts\View\View;
+use Symfony\Component\HttpFoundation\Response;
+
+class TimelinePrintController extends Controller
+{
+    public function __construct(private CareerTimelineService $timeline) {}
+
+    public function print(TimelineFilterRequest $request, Employee $employee): View
+    {
+        return view('employees.timeline-print', $this->data($request, $employee, false));
+    }
+
+    public function pdf(TimelineFilterRequest $request, Employee $employee): Response
+    {
+        $pdf = Pdf::loadView('employees.timeline-print', $this->data($request, $employee, true))
+            ->setPaper('a4', 'portrait');
+
+        $name = preg_replace('/[^A-Za-z0-9]/', '', (string) $employee->nip) ?: (string) $employee->id;
+
+        return $pdf->download('riwayat-karier-'.$name.'.pdf');
+    }
+
+    private function data(TimelineFilterRequest $request, Employee $employee, bool $pdf): array
+    {
+        $filters = $request->validated();
+        $employee->loadMissing(['organizationalUnit', 'department']);
+
+        $filterText = [
+            'Kategori' => isset($filters['category'])
+                ? (EmployeeCareerEvent::CATEGORIES[$filters['category']]['label'] ?? $filters['category'])
+                : 'Semua',
+            'Tahun' => $filters['year'] ?? 'Semua',
+            'Urutan' => ($filters['order'] ?? 'desc') === 'asc' ? 'Terlama dulu' : 'Terbaru dulu',
+        ];
+
+        return [
+            'employee' => $employee,
+            'events' => $this->timeline->forEmployee($employee, $filters),
+            'filterText' => $filterText,
+            'pdf' => $pdf,
+        ];
+    }
+}
+
+
+===== .\app\Http\Requests\EmployeeDocumentRequest.php =====
+
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\EmployeeDocument;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class EmployeeDocumentRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true; // akses sudah dijaga middleware auth
+    }
+
+    public function rules(): array
+    {
+        $replacing = $this->routeIs('employees.documents.replace');
+
+        return [
+            'category' => [$replacing ? 'nullable' : 'required', Rule::in(array_keys(EmployeeDocument::CATEGORIES))],
+            'title' => [$replacing ? 'nullable' : 'required', 'string', 'max:200'],
+            'document_number' => ['nullable', 'string', 'max:100'],
+            'document_date' => ['nullable', 'date'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'file' => ['required', 'file', 'mimes:pdf,docx,jpg,jpeg,png', 'max:10240'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'file.required' => 'Pilih file yang akan diunggah.',
+            'file.mimes' => 'File harus berformat PDF, DOCX, JPG, JPEG, atau PNG.',
+            'file.max' => 'Ukuran file maksimal 10 MB.',
+            'category.required' => 'Pilih kategori dokumen.',
+            'title.required' => 'Judul dokumen wajib diisi.',
+        ];
+    }
+}
+
+
+===== .\app\Http\Requests\PromotionIndexRequest.php =====
+
+<?php
+
+namespace App\Http\Requests;
+
+use App\Enums\PromotionStatus;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class PromotionIndexRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true; // akses dijaga middleware auth
+    }
+
+    public function rules(): array
+    {
+        return [
+            'q' => ['nullable', 'string', 'max:100'],
+            'department' => ['nullable', 'integer', 'exists:departments,id'],
+            'grade' => ['nullable', 'string', 'max:10'],
+            'plan' => ['nullable', Rule::in(array_merge(['belum_ada'], array_map(fn ($s) => $s->value, PromotionStatus::cases())))],
+            'month' => ['nullable', 'integer', 'between:1,12'],
+            'year' => ['nullable', 'integer', 'between:2000,2100'],
+        ];
+    }
+}
+
+
+===== .\app\Http\Requests\PromotionPlanRequest.php =====
+
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class PromotionPlanRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true; // akses dijaga middleware auth
+    }
+
+    public function rules(): array
+    {
+        return [
+            'planned_tmt' => ['required', 'date', 'after:1990-01-01', 'before:2100-01-01'],
+            'target_rank_name' => ['nullable', 'string', 'max:100'],
+            'target_grade' => ['nullable', 'regex:/^\s*(I|II|III|IV)\s*\/\s*[a-eA-E]\s*$/'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'planned_tmt.required' => 'TMT rencana wajib diisi.',
+            'target_grade.regex' => 'Golongan tujuan harus seperti III/b atau IV/a.',
+        ];
+    }
+}
+
+
+===== .\app\Http\Requests\TimelineFilterRequest.php =====
+
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\EmployeeCareerEvent;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class TimelineFilterRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true; // akses dijaga middleware auth
+    }
+
+    public function rules(): array
+    {
+        return [
+            'category' => ['nullable', Rule::in(array_keys(EmployeeCareerEvent::CATEGORIES))],
+            'year' => ['nullable', 'integer', 'between:1900,2100'],
+            'order' => ['nullable', Rule::in(['asc', 'desc'])],
+        ];
+    }
+}
+
+
+===== .\app\Http\Requests\TimelineRequest.php =====
+
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\EmployeeCareerEvent;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class TimelineRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'category' => ['nullable', Rule::in(array_keys(EmployeeCareerEvent::CATEGORIES))],
+            'year' => ['nullable', 'integer', 'between:1950,2100'],
+            'order' => ['nullable', Rule::in(['asc', 'desc'])],
+        ];
+    }
+}
+
+
+===== .\app\Models\DocumentTemplate.php =====
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class DocumentTemplate extends Model
+{
+    protected $fillable = ['name', 'type', 'version', 'original_name', 'stored_path', 'is_active', 'placeholders'];
+
+    protected function casts(): array
+    {
+        return ['is_active' => 'boolean', 'placeholders' => 'array'];
+    }
+
+    public function generatedDocuments(): HasMany
+    {
+        return $this->hasMany(GeneratedDocument::class);
+    }
+
+    public function label(): string
+    {
+        return $this->name.' (versi '.$this->version.')';
+    }
+}
+
+
+===== .\app\Models\EmployeeCareerEvent.php =====
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class EmployeeCareerEvent extends Model
+{
+    /** Kategori linimasa (Modul 3) beserta warna tampilan yang tenang. */
+    public const CATEGORIES = [
+        'cpns' => ['label' => 'Pengangkatan CPNS/PPPK', 'dot' => 'bg-sky-500', 'badge' => 'bg-sky-50 text-sky-700 ring-sky-200'],
+        'pns' => ['label' => 'Pengangkatan PNS', 'dot' => 'bg-sky-600', 'badge' => 'bg-sky-50 text-sky-700 ring-sky-200'],
+        'kgb' => ['label' => 'KGB', 'dot' => 'bg-emerald-500', 'badge' => 'bg-emerald-50 text-emerald-700 ring-emerald-200'],
+        'kgb_penundaan' => ['label' => 'Penundaan KGB', 'dot' => 'bg-amber-500', 'badge' => 'bg-amber-50 text-amber-700 ring-amber-200'],
+        'pangkat' => ['label' => 'Pangkat / golongan', 'dot' => 'bg-indigo-500', 'badge' => 'bg-indigo-50 text-indigo-700 ring-indigo-200'],
+        'jabatan_fungsional' => ['label' => 'Kenaikan jabatan fungsional', 'dot' => 'bg-violet-500', 'badge' => 'bg-violet-50 text-violet-700 ring-violet-200'],
+        'perpindahan_jabatan' => ['label' => 'Jabatan', 'dot' => 'bg-violet-400', 'badge' => 'bg-violet-50 text-violet-700 ring-violet-200'],
+        'mutasi' => ['label' => 'Mutasi', 'dot' => 'bg-slate-500', 'badge' => 'bg-slate-100 text-slate-700 ring-slate-200'],
+        'pendidikan' => ['label' => 'Pendidikan', 'dot' => 'bg-teal-500', 'badge' => 'bg-teal-50 text-teal-700 ring-teal-200'],
+        'pensiun' => ['label' => 'Pensiun', 'dot' => 'bg-slate-700', 'badge' => 'bg-slate-100 text-slate-700 ring-slate-200'],
+    ];
+
+    protected $fillable = [
+        'employee_id', 'category', 'event_date', 'date_precision', 'title', 'description', 'detail',
+        'origin', 'dedupe_key',
+        'rank_history_id', 'position_history_id', 'education_id',
+        'kgb_record_id', 'kgb_postponement_id', 'promotion_record_id',
+        'functional_position_record_id', 'retirement_record_id',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'event_date' => 'date',
+            'detail' => 'array',
+        ];
+    }
+
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+
+    public function displayDate(): string
+    {
+        return $this->date_precision === 'year'
+            ? (string) $this->event_date->year
+            : $this->event_date->format('d-m-Y');
+    }
+
+    /** Tautan ke data asal peristiwa, bila ada. Sumber modul lain ditambahkan di Hari 14. */
+    public function sourceUrl(): ?string
+    {
+        if ($this->rank_history_id || $this->position_history_id || $this->education_id) {
+            return route('employees.show', ['employee' => $this->employee_id, 'tab' => 'riwayat']);
+        }
+
+        return null;
+    }
+
+    /** Nama sumber transaksi untuk label tombol, bila ada. */
+    public function sourceLabel(): ?string
+    {
+        return match (true) {
+            (bool) $this->rank_history_id => 'Riwayat pangkat',
+            (bool) $this->position_history_id => 'Riwayat jabatan',
+            (bool) $this->education_id => 'Data pendidikan',
+            default => null,
+        };
+    }
+}
+
+
+===== .\app\Models\EmployeeDocument.php =====
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class EmployeeDocument extends Model
+{
+    public const CATEGORIES = [
+        'sk_cpns' => 'SK CPNS',
+        'sk_pns' => 'SK PNS',
+        'sk_pangkat' => 'SK pangkat',
+        'sk_kgb' => 'SK KGB',
+        'penundaan' => 'Dokumen penundaan',
+        'sk_jabatan' => 'SK jabatan',
+        'pendidikan' => 'Dokumen pendidikan',
+        'sk_pensiun' => 'SK pensiun',
+        'lainnya' => 'Dokumen pendukung lainnya',
+    ];
+
+    protected $fillable = [
+        'employee_id', 'category', 'title', 'document_number', 'document_date', 'description',
+        'original_name', 'stored_path', 'mime', 'size', 'replaced_by_id', 'replaced_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'document_date' => 'date',
+            'replaced_at' => 'datetime',
+        ];
+    }
+
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+
+    public function categoryLabel(): string
+    {
+        return self::CATEGORIES[$this->category] ?? $this->category;
+    }
+
+    /** Hanya PDF dan gambar yang boleh dibuka langsung di browser. */
+    public function previewable(): bool
+    {
+        return in_array(strtolower(pathinfo($this->stored_path, PATHINFO_EXTENSION)), ['pdf', 'jpg', 'jpeg', 'png'], true);
+    }
+
+    public function humanSize(): string
+    {
+        return $this->size >= 1048576
+            ? number_format($this->size / 1048576, 1, ',', '.').' MB'
+            : number_format(max($this->size, 1) / 1024, 0, ',', '.').' KB';
+    }
+}
+
+
+===== .\app\Models\EmployeeRankHistory.php =====
+
+<?php
+
+namespace App\Models;
+
+use App\Services\CareerTimelineService;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class EmployeeRankHistory extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'employee_id', 'rank_name', 'grade', 'effective_tmt',
+        'promotion_record_id', 'origin',
+    ];
+
+    protected static function booted(): void
+    {
+        static::saved(fn (EmployeeRankHistory $history) => app(CareerTimelineService::class)->syncRankHistory($history));
+    }
+
+    protected function casts(): array
+    {
+        return ['effective_tmt' => 'date'];
+    }
+
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+}
+
+
+===== .\app\Models\GeneratedDocument.php =====
+
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class GeneratedDocument extends Model
+{
+    protected $fillable = [
+        'employee_id', 'kgb_record_id', 'document_template_id', 'stored_path', 'size', 'values', 'missing', 'generated_at',
+    ];
+
+    protected function casts(): array
+    {
+        return ['values' => 'array', 'missing' => 'array', 'generated_at' => 'datetime'];
+    }
+
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+
+    public function record(): BelongsTo
+    {
+        return $this->belongsTo(KgbRecord::class, 'kgb_record_id');
+    }
+
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(DocumentTemplate::class, 'document_template_id');
+    }
+}
+
+
+===== .\app\Models\PromotionRecord.php =====
+
+<?php
+
+namespace App\Models;
+
+use App\Enums\PromotionStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class PromotionRecord extends Model
+{
+    protected $fillable = [
+        'employee_id', 'planned_tmt', 'effective_tmt', 'status',
+        'old_rank_name', 'old_grade', 'new_rank_name', 'new_grade',
+        'sk_number', 'sk_date', 'sk_document_id', 'notes',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'planned_tmt' => 'date',
+            'effective_tmt' => 'date',
+            'sk_date' => 'date',
+            'status' => PromotionStatus::class,
+        ];
+    }
+
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+
+    public function skDocument(): BelongsTo
+    {
+        return $this->belongsTo(EmployeeDocument::class, 'sk_document_id');
+    }
+}
+
+
+===== .\app\Observers\CareerTimelineObserver.php =====
+
+<?php
+
+namespace App\Observers;
+
+use App\Models\Employee;
+use App\Models\EmployeeEducation;
+use App\Models\EmployeePositionHistory;
+use App\Models\EmployeeRankHistory;
+use App\Services\CareerTimelineService;
+use Illuminate\Database\Eloquent\Model;
+
+class CareerTimelineObserver
+{
+    public function __construct(private CareerTimelineService $timeline) {}
+
+    public function saved(Model $model): void
+    {
+        match (true) {
+            $model instanceof Employee => $this->employeeSaved($model),
+            $model instanceof EmployeeRankHistory => $this->timeline->syncRankHistory($model),
+            $model instanceof EmployeePositionHistory => $this->timeline->syncPositionHistory($model),
+            $model instanceof EmployeeEducation => $this->timeline->syncEducation($model),
+            default => null,
+        };
+    }
+
+    public function deleting(Model $model): void
+    {
+        match (true) {
+            $model instanceof EmployeeRankHistory => $this->timeline->forgetSource('rank_history_id', $model->id),
+            $model instanceof EmployeePositionHistory => $this->timeline->forgetSource('position_history_id', $model->id),
+            $model instanceof EmployeeEducation => $this->timeline->forgetSource('education_id', $model->id),
+            default => null,
+        };
+    }
+
+    private function employeeSaved(Employee $employee): void
+    {
+        if ($employee->wasRecentlyCreated || $employee->wasChanged(['cpns_tmt', 'pns_tmt', 'employment_type'])) {
+            $this->timeline->syncMaster($employee);
+        }
+    }
+}
+
+
+===== .\app\Services\CareerTimelineService.php =====
+
+<?php
+
+namespace App\Services;
+
+use App\Models\Employee;
+use App\Models\EmployeeCareerEvent;
+use App\Models\EmployeeEducation;
+use App\Models\EmployeePositionHistory;
+use App\Models\EmployeeRankHistory;
+use Illuminate\Support\Collection;
+
+/**
+ * Membentuk dan membaca Career Timeline. Timeline BUKAN tempat menyimpan transaksi:
+ * setiap peristiwa merujuk ke tabel sumbernya dan dibentuk ulang secara idempoten.
+ */
+class CareerTimelineService
+{
+    private const ORIGIN_LABELS = [
+        'awal' => 'Data awal',
+        'impor' => 'Impor Excel',
+        'manual' => 'Input manual',
+        'kenaikan_pangkat' => 'Kenaikan pangkat',
+        'kenaikan_jabatan' => 'Kenaikan jabatan',
+        'koreksi' => 'Koreksi',
+    ];
+
+    /** Kolom rujukan sumber pada employee_career_events. */
+    public const SOURCE_COLUMNS = [
+        'rank_history_id', 'position_history_id', 'education_id',
+        'kgb_record_id', 'kgb_postponement_id', 'promotion_record_id',
+        'functional_position_record_id', 'retirement_record_id',
+    ];
+
+    /** Peristiwa dari data induk pegawai (TMT CPNS/PNS). */
+    public function syncMaster(Employee $employee): void
+    {
+        $pppk = $employee->employment_type === 'PPPK';
+
+        if ($employee->cpns_tmt) {
+            $this->upsertByKey($employee, 'cpns', [
+                'category' => 'cpns',
+                'event_date' => $employee->cpns_tmt->toDateString(),
+                'title' => $pppk ? 'Pengangkatan sebagai PPPK' : 'Pengangkatan sebagai CPNS',
+                'detail' => ['TMT' => $employee->cpns_tmt->format('d-m-Y')],
+            ]);
+        }
+
+        if ($employee->pns_tmt && ! $pppk) {
+            $this->upsertByKey($employee, 'pns', [
+                'category' => 'pns',
+                'event_date' => $employee->pns_tmt->toDateString(),
+                'title' => 'Pengangkatan sebagai PNS',
+                'detail' => ['TMT' => $employee->pns_tmt->format('d-m-Y')],
+            ]);
+        }
+    }
+
+    public function syncRankHistory(EmployeeRankHistory $history): void
+    {
+        $label = trim(($history->rank_name ? $history->rank_name.' ' : '').'('.$history->grade.')');
+
+        $title = match ($history->origin) {
+            'kenaikan_pangkat' => 'Kenaikan pangkat menjadi '.$label,
+            'koreksi' => 'Koreksi pangkat menjadi '.$label,
+            default => 'Pangkat/golongan '.$label,
+        };
+
+        EmployeeCareerEvent::updateOrCreate(
+            ['rank_history_id' => $history->id],
+            [
+                'employee_id' => $history->employee_id,
+                'category' => 'pangkat',
+                'event_date' => $history->effective_tmt->toDateString(),
+                'date_precision' => 'day',
+                'title' => $title,
+                'detail' => [
+                    'Pangkat' => $history->rank_name ?? '-',
+                    'Golongan' => $history->grade,
+                    'TMT' => $history->effective_tmt->format('d-m-Y'),
+                    'Asal data' => self::ORIGIN_LABELS[$history->origin] ?? $history->origin,
+                ],
+                'origin' => 'system',
+            ]
+        );
+    }
+
+    public function syncPositionHistory(EmployeePositionHistory $history): void
+    {
+        $promotion = $history->origin === 'kenaikan_jabatan';
+
+        EmployeeCareerEvent::updateOrCreate(
+            ['position_history_id' => $history->id],
+            [
+                'employee_id' => $history->employee_id,
+                'category' => $promotion ? 'jabatan_fungsional' : 'perpindahan_jabatan',
+                'event_date' => $history->effective_tmt->toDateString(),
+                'date_precision' => 'day',
+                'title' => ($promotion ? 'Kenaikan jabatan menjadi ' : 'Menjabat sebagai ').$history->position_name,
+                'detail' => [
+                    'Jabatan' => $history->position_name,
+                    'Jenjang' => $history->position_level ?? '-',
+                    'TMT' => $history->effective_tmt->format('d-m-Y'),
+                    'Asal data' => self::ORIGIN_LABELS[$history->origin] ?? $history->origin,
+                ],
+                'origin' => 'system',
+            ]
+        );
+    }
+
+    /** Pendidikan hanya punya tahun lulus: tanggal peristiwa diisi pertengahan tahun, tampil sebagai tahun. */
+    public function syncEducation(EmployeeEducation $education): void
+    {
+        if (! $education->graduation_year) {
+            $this->forgetSource('education_id', $education->id);
+
+            return;
+        }
+
+        EmployeeCareerEvent::updateOrCreate(
+            ['education_id' => $education->id],
+            [
+                'employee_id' => $education->employee_id,
+                'category' => 'pendidikan',
+                'event_date' => sprintf('%04d-06-30', $education->graduation_year),
+                'date_precision' => 'year',
+                'title' => 'Lulus '.$education->level.($education->study_program ? ' '.$education->study_program : ''),
+                'detail' => [
+                    'Jenjang' => $education->level,
+                    'Program studi / sekolah' => $education->study_program ?? '-',
+                    'Tahun lulus' => (string) $education->graduation_year,
+                    'Asal data' => self::ORIGIN_LABELS[$education->origin] ?? $education->origin,
+                ],
+                'origin' => 'system',
+            ]
+        );
+    }
+
+    /** Membentuk ulang semua peristiwa sistem satu pegawai. Peristiwa manual tidak disentuh. */
+    public function rebuildEmployee(Employee $employee): void
+    {
+        $this->syncMaster($employee);
+
+        foreach ($employee->rankHistories()->get() as $history) {
+            $this->syncRankHistory($history);
+        }
+        foreach ($employee->positionHistories()->get() as $history) {
+            $this->syncPositionHistory($history);
+        }
+        foreach ($employee->educations()->get() as $education) {
+            $this->syncEducation($education);
+        }
+    }
+
+    /**
+     * Pintu pencatatan untuk modul lain (KGB, penundaan, pangkat, jabatan, pensiun).
+     * Idempoten: memanggil dua kali untuk sumber yang sama tetap menghasilkan satu peristiwa.
+     *
+     * @param  array{category: string, event_date: string, title: string, detail?: array, description?: string|null}  $attributes
+     */
+    public function recordSource(string $column, int $sourceId, int $employeeId, array $attributes): EmployeeCareerEvent
+    {
+        if (! in_array($column, self::SOURCE_COLUMNS, true)) {
+            throw new \InvalidArgumentException("Kolom sumber tidak dikenal: {$column}");
+        }
+        if (! array_key_exists($attributes['category'] ?? '', EmployeeCareerEvent::CATEGORIES)) {
+            throw new \InvalidArgumentException('Kategori timeline tidak dikenal.');
+        }
+
+        return EmployeeCareerEvent::updateOrCreate(
+            [$column => $sourceId],
+            $attributes + ['employee_id' => $employeeId, 'date_precision' => 'day', 'origin' => 'system']
+        );
+    }
+
+    /** Menghapus peristiwa timeline milik satu sumber (dipakai saat baris sumber dihapus). */
+    public function forgetSource(string $column, int $sourceId): void
+    {
+        if (! in_array($column, self::SOURCE_COLUMNS, true)) {
+            throw new \InvalidArgumentException("Kolom sumber tidak dikenal: {$column}");
+        }
+
+        EmployeeCareerEvent::where($column, $sourceId)->delete();
+    }
+
+    public function rebuildAll(): int
+    {
+        $count = 0;
+
+        Employee::query()->chunkById(200, function ($employees) use (&$count) {
+            foreach ($employees as $employee) {
+                $this->rebuildEmployee($employee);
+                $count++;
+            }
+        });
+
+        return $count;
+    }
+
+    /** @param array{category?: string|null, year?: int|string|null, order?: string|null} $filters */
+    public function forEmployee(Employee $employee, array $filters = []): Collection
+    {
+        $direction = ($filters['order'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
+
+        return EmployeeCareerEvent::query()
+            ->where('employee_id', $employee->id)
+            ->when($filters['category'] ?? null, fn ($q, $category) => $q->where('category', $category))
+            ->when($filters['year'] ?? null, fn ($q, $year) => $q->whereYear('event_date', $year))
+            ->orderBy('event_date', $direction)
+            ->orderBy('id', $direction)
+            ->get();
+    }
+
+    /** Daftar tahun yang punya peristiwa, terbaru dulu (untuk filter). */
+    public function availableYears(Employee $employee): Collection
+    {
+        return EmployeeCareerEvent::query()
+            ->where('employee_id', $employee->id)
+            ->get(['event_date'])
+            ->map(fn ($event) => $event->event_date->year)
+            ->unique()
+            ->sortDesc()
+            ->values();
+    }
+
+    private function upsertByKey(Employee $employee, string $key, array $attributes): void
+    {
+        EmployeeCareerEvent::updateOrCreate(
+            ['employee_id' => $employee->id, 'dedupe_key' => $key],
+            $attributes + ['date_precision' => 'day', 'origin' => 'system']
+        );
+    }
+}
+
+
+===== .\app\Services\DocumentGenerationService.php =====
+
+<?php
+
+namespace App\Services;
+
+use App\Enums\KgbStatus;
+use App\Models\DocumentTemplate;
+use App\Models\GeneratedDocument;
+use App\Models\KgbRecord;
+use App\Models\KgbStatusHistory;
+use Illuminate\Http\File;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpWord\Settings;
+use PhpOffice\PhpWord\TemplateProcessor;
+
+class DocumentGenerationService
+{
+    private const DISK = 'local'; // privat
+
+    /** Status awal yang naik menjadi "Draft dibuat". Status yang sudah lebih jauh tidak diundurkan. */
+    private const EARLY = [KgbStatus::Upcoming, KgbStatus::PerluPersiapan, KgbStatus::MenungguDokumen, KgbStatus::SiapDiproses];
+
+    public function __construct(
+        private KgbPlaceholderService $placeholders,
+        private KgbRankResolver $ranks,
+    ) {}
+
+    /** Mendaftarkan template baru. Versi lama tetap tersimpan, hanya dinonaktifkan. */
+    public function registerTemplate(string $path, string $name): DocumentTemplate
+    {
+        if (! is_file($path)) {
+            throw new \InvalidArgumentException("File tidak ditemukan: {$path}");
+        }
+        if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'docx') {
+            throw new \InvalidArgumentException('Template harus berformat .docx.');
+        }
+
+        try {
+            $variables = (new TemplateProcessor($path))->getVariables();
+        } catch (\Throwable) {
+            throw new \InvalidArgumentException('File bukan dokumen Word (.docx) yang valid.');
+        }
+
+        $stored = Storage::disk(self::DISK)->putFileAs('document-templates', new File($path), Str::random(40).'.docx');
+
+        try {
+            return DB::transaction(function () use ($name, $path, $stored, $variables) {
+                $version = (int) DocumentTemplate::where('name', $name)->max('version') + 1;
+                DocumentTemplate::where('name', $name)->update(['is_active' => false]);
+
+                return DocumentTemplate::create([
+                    'name' => $name,
+                    'type' => 'kgb',
+                    'version' => $version,
+                    'original_name' => basename($path),
+                    'stored_path' => $stored,
+                    'is_active' => true,
+                    'placeholders' => array_values($variables),
+                ]);
+            });
+        } catch (\Throwable $e) {
+            Storage::disk(self::DISK)->delete($stored);
+            throw $e;
+        }
+    }
+
+    /** @return list<string> */
+    public function templateVariables(DocumentTemplate $template): array
+    {
+        $path = Storage::disk(self::DISK)->path($template->stored_path);
+        if (! is_file($path)) {
+            throw new \RuntimeException('File template tidak ditemukan di penyimpanan.');
+        }
+
+        return array_values((new TemplateProcessor($path))->getVariables());
+    }
+
+    /**
+     * @return array{values: array<string, ?string>, labels: array<string, string>, used: list<string>, unknown: list<string>, missing: list<string>, warnings: list<string>}
+     */
+    public function preview(KgbRecord $record, DocumentTemplate $template): array
+    {
+        $data = $this->placeholders->resolve($record);
+        $variables = $this->templateVariables($template);
+        $known = array_keys($data['values']);
+
+        $used = array_values(array_intersect($variables, $known));
+        $missing = array_values(array_filter($used, fn ($k) => ($data['values'][$k] ?? '') === ''));
+
+        return [
+            'values' => $data['values'],
+            'labels' => $data['labels'],
+            'used' => $used,
+            'unknown' => array_values(array_diff($variables, $known)),
+            'missing' => $missing,
+            'warnings' => $data['warnings'],
+        ];
+    }
+
+    public function generate(KgbRecord $record, DocumentTemplate $template): GeneratedDocument
+    {
+        if (! $template->is_active) {
+            throw ValidationException::withMessages(['template_id' => 'Template ini sudah tidak aktif. Pilih versi terbaru.']);
+        }
+        if ($record->status === KgbStatus::Dibatalkan) {
+            throw ValidationException::withMessages(['template_id' => 'KGB yang dibatalkan tidak dibuatkan draft.']);
+        }
+
+        $preview = $this->preview($record, $template);
+
+        Settings::setOutputEscapingEnabled(true); // karakter seperti & dan < di nama tidak merusak dokumen
+
+        $processor = new TemplateProcessor(Storage::disk(self::DISK)->path($template->stored_path));
+        foreach ($preview['used'] as $key) {
+            $processor->setValue($key, (string) ($preview['values'][$key] ?? ''));
+        }
+        // Penanda yang tidak dikenal sengaja dibiarkan apa adanya supaya terlihat di dokumen.
+
+        $tmp = tempnam(sys_get_temp_dir(), 'kgbdraft');
+        $processor->saveAs($tmp);
+
+        $stored = Storage::disk(self::DISK)->putFileAs(
+            'kgb-drafts/'.$record->employee_id, new File($tmp), Str::random(40).'.docx'
+        );
+        $size = (int) filesize($tmp);
+        @unlink($tmp);
+
+        try {
+            return DB::transaction(function () use ($record, $template, $preview, $stored, $size) {
+                $generated = GeneratedDocument::create([
+                    'employee_id' => $record->employee_id,
+                    'kgb_record_id' => $record->id,
+                    'document_template_id' => $template->id,
+                    'stored_path' => $stored,
+                    'size' => $size,
+                    'values' => array_intersect_key($preview['values'], array_flip($preview['used'])),
+                    'missing' => $preview['missing'],
+                    'generated_at' => now(),
+                ]);
+
+                $this->ranks->applySnapshot($record); // menyimpan pangkat/golongan yang dipakai
+
+                if (in_array($record->status, self::EARLY, true)) {
+                    $from = $record->status;
+                    $record->update(['status' => KgbStatus::DraftDibuat->value]);
+                    KgbStatusHistory::create([
+                        'kgb_record_id' => $record->id,
+                        'from_status' => $from->value,
+                        'to_status' => KgbStatus::DraftDibuat->value,
+                        'note' => 'Draft dibuat dari template "'.$template->label().'".',
+                        'changed_at' => now(),
+                    ]);
+                }
+
+                return $generated;
+            });
+        } catch (\Throwable $e) {
+            Storage::disk(self::DISK)->delete($stored);
+            throw $e;
+        }
+    }
+}
+
+
+===== .\app\Services\EmployeeDocumentService.php =====
+
+<?php
+
+namespace App\Services;
+
+use App\Models\Employee;
+use App\Models\EmployeeDocument;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+class EmployeeDocumentService
+{
+    private const DISK = 'local'; // privat, tidak punya URL publik
+
+    public function store(Employee $employee, array $data, UploadedFile $file): EmployeeDocument
+    {
+        // Nama file di disk diacak; nama asli hanya disimpan di database untuk tampilan.
+        $path = $file->store("employee-documents/{$employee->id}", self::DISK);
+
+        try {
+            return $employee->documents()->create([
+                'category' => $data['category'],
+                'title' => $data['title'],
+                'document_number' => $data['document_number'] ?? null,
+                'document_date' => $data['document_date'] ?? null,
+                'description' => $data['description'] ?? null,
+                'original_name' => $file->getClientOriginalName(),
+                'stored_path' => $path,
+                'mime' => $file->getMimeType() ?? 'application/octet-stream',
+                'size' => $file->getSize(),
+            ]);
+        } catch (\Throwable $e) {
+            Storage::disk(self::DISK)->delete($path);
+            throw $e;
+        }
+    }
+
+    /** Dokumen baru menggantikan yang lama. Baris dan file lama tetap disimpan sebagai riwayat. */
+    public function replace(EmployeeDocument $old, array $data, UploadedFile $file): EmployeeDocument
+    {
+        return DB::transaction(function () use ($old, $data, $file) {
+            $new = $this->store($old->employee, [
+                'category' => $old->category,
+                'title' => $old->title,
+                'document_number' => $data['document_number'] ?? $old->document_number,
+                'document_date' => $data['document_date'] ?? $old->document_date?->toDateString(),
+                'description' => $data['description'] ?? $old->description,
+            ], $file);
+
+            $old->update(['replaced_by_id' => $new->id, 'replaced_at' => now()]);
+
+            return $new;
+        });
+    }
+}
+
+
+===== .\app\Services\KgbRankResolution.php =====
+
+<?php
+
+namespace App\Services;
+
+use App\Models\EmployeeRankHistory;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+
+final class KgbRankResolution
+{
+    /**
+     * @param  Collection<int, EmployeeRankHistory>  $changesInWindow
+     * @param  Collection<int, EmployeeRankHistory>  $ignoredLater
+     */
+    public function __construct(
+        public readonly ?string $rankName,
+        public readonly ?string $grade,
+        public readonly ?EmployeeRankHistory $history,   // riwayat pangkat yang dipakai
+        public readonly CarbonImmutable $asOf,           // tanggal efektif KGB
+        public readonly CarbonImmutable $windowStart,
+        public readonly int $windowYears,
+        public readonly Collection $changesInWindow,
+        public readonly Collection $ignoredLater,        // kenaikan setelah tanggal efektif (tidak dipakai)
+        public readonly bool $needsVerification,
+        public readonly ?string $reason,
+    ) {}
+
+    public function changedInWindow(): bool
+    {
+        return $this->changesInWindow->isNotEmpty();
+    }
+
+    /** Catatan singkat untuk administrator (dipakai draft KGB nanti). */
+    public function notes(): array
+    {
+        $notes = [];
+
+        if ($this->needsVerification) {
+            $notes[] = $this->reason;
+        }
+        if ($this->changedInWindow()) {
+            $notes[] = 'Ada perubahan pangkat dalam '.$this->windowYears.' tahun sebelum '.$this->asOf->format('d-m-Y')
+                .': '.$this->changesInWindow
+                    ->map(fn ($h) => $h->grade.' (TMT '.$h->effective_tmt->format('d-m-Y').')')->implode(', ')
+                .'. Periksa golongan yang digunakan.';
+        }
+        if ($this->ignoredLater->isNotEmpty()) {
+            $notes[] = 'Kenaikan pangkat setelah tanggal efektif tidak dipakai: '
+                .$this->ignoredLater->map(fn ($h) => $h->grade.' (TMT '.$h->effective_tmt->format('d-m-Y').')')->implode(', ').'.';
+        }
+
+        return $notes;
+    }
+}
+
+
+===== .\app\Services\KgbRankResolver.php =====
+
+<?php
+
+namespace App\Services;
+
+use App\Enums\KgbStatus;
+use App\Models\ApplicationSetting;
+use App\Models\Employee;
+use App\Models\EmployeeRankHistory;
+use App\Models\KgbRecord;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+
+class KgbRankResolver
+{
+    public function windowYears(): int
+    {
+        $default = (int) config('career.kgb_rank_window_years', 2);
+        $value = (int) ApplicationSetting::getValue('kgb.rank_window_years', $default);
+
+        return ($value >= 1 && $value <= 10) ? $value : $default;
+    }
+
+    public function resolve(Employee $employee, CarbonInterface $effectiveDate): KgbRankResolution
+    {
+        $asOf = CarbonImmutable::instance($effectiveDate)->startOfDay();
+        $years = $this->windowYears();
+        $start = $asOf->subYearsNoOverflow($years);
+        $asOfStr = $asOf->toDateString();
+        $startStr = $start->toDateString();
+
+        $histories = EmployeeRankHistory::query()
+            ->where('employee_id', $employee->id)
+            ->orderBy('effective_tmt')
+            ->orderBy('id')
+            ->get();
+
+        if ($histories->isEmpty()) {
+            return $this->verify($asOf, $start, $years,
+                'Belum ada riwayat pangkat. Pangkat pada tanggal efektif tidak bisa ditentukan.');
+        }
+
+        $baseline = $histories->first();
+        $inForce = $histories->filter(fn ($h) => $h->effective_tmt->toDateString() <= $asOfStr)->last();
+
+        if (! $inForce) {
+            return $this->verify($asOf, $start, $years,
+                'Riwayat pangkat paling awal (TMT '.$baseline->effective_tmt->format('d-m-Y')
+                .') lebih baru dari tanggal efektif '.$asOf->format('d-m-Y').'. Pangkat pada tanggal itu belum tercatat.');
+        }
+
+        // Riwayat paling awal adalah data awal, bukan perubahan pangkat.
+        $changes = $histories->filter(fn ($h) => $h->id !== $baseline->id
+            && $h->effective_tmt->toDateString() >= $startStr
+            && $h->effective_tmt->toDateString() <= $asOfStr)->values();
+
+        $later = $histories->filter(fn ($h) => $h->effective_tmt->toDateString() > $asOfStr)->values();
+
+        return new KgbRankResolution(
+            $inForce->rank_name, $inForce->grade, $inForce, $asOf, $start, $years,
+            $changes, $later, false, null
+        );
+    }
+
+    /**
+     * Menyimpan snapshot pangkat/golongan ke catatan KGB. KGB yang sudah selesai tidak pernah ditimpa,
+     * dan snapshot lama tidak dihapus bila pangkat tidak bisa ditentukan.
+     */
+    public function applySnapshot(KgbRecord $record): KgbRankResolution
+    {
+        $date = $record->effective_tmt ?? $record->planned_tmt;
+        $resolution = $this->resolve($record->employee, $date);
+
+        if ($record->status === KgbStatus::Selesai || $resolution->needsVerification) {
+            return $resolution;
+        }
+
+        $record->update([
+            'rank_name_used' => $resolution->rankName,
+            'grade_used' => $resolution->grade,
+        ]);
+
+        return $resolution;
+    }
+
+    private function verify(CarbonImmutable $asOf, CarbonImmutable $start, int $years, string $reason): KgbRankResolution
+    {
+        return new KgbRankResolution(null, null, null, $asOf, $start, $years, collect(), collect(), true, $reason);
+    }
+}
+
+
+===== .\app\Services\PromotionMonitoringService.php =====
+
+<?php
+
+namespace App\Services;
+
+use App\Enums\PromotionStatus;
+use App\Models\Employee;
+use App\Models\EmployeeRankHistory;
+use App\Models\PromotionRecord;
+use App\Models\SalaryTableRow;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Monitoring kenaikan pangkat. Hanya fakta dari database; tidak memperkirakan jadwal
+ * atau menyimpulkan kelayakan (syarat dan jadwal dicatat manual oleh administrator).
+ */
+class PromotionMonitoringService
+{
+    /** @param array{q?: ?string, department?: ?int, grade?: ?string, plan?: ?string, month?: ?int, year?: ?int} $filters */
+    public function overview(array $filters, ?CarbonInterface $today = null, int $perPage = 15): LengthAwarePaginator
+    {
+        $today = $this->day($today);
+        $open = PromotionStatus::openValues();
+
+        $paginator = $this->baseQuery()
+            ->withMax(['rankHistories as last_rank_tmt' => fn ($q) => $q->whereDate('effective_tmt', '<=', $today->toDateString())], 'effective_tmt')
+            ->with(['department', 'organizationalUnit', 'promotionRecords' => fn ($q) => $q->where('status', '!=', PromotionStatus::Dibatalkan->value)])
+            ->when($this->like($filters), fn ($q, $like) => $q
+                ->where(fn ($w) => $w->where('nip', 'like', $like)->orWhere('full_name', 'like', $like)))
+            ->when($filters['department'] ?? null, fn ($q, $v) => $q->where('department_id', $v))
+            ->when($filters['grade'] ?? null, fn ($q, $v) => $q
+                ->whereRaw("lower(replace(grade, ' ', '')) = ?", [strtolower(preg_replace('/\s+/', '', $v))]))
+            ->when($filters['plan'] ?? null, function ($q, $plan) use ($open) {
+                if ($plan === 'belum_ada') {
+                    $q->whereDoesntHave('promotionRecords', fn ($r) => $r->whereIn('status', $open));
+                } else {
+                    $q->whereHas('promotionRecords', fn ($r) => $r->where('status', $plan));
+                }
+            })
+            ->when($filters['year'] ?? null, fn ($q, $v) => $q->whereHas('promotionRecords', fn ($r) => $r
+                ->where('status', '!=', PromotionStatus::Dibatalkan->value)->whereYear('planned_tmt', $v)))
+            ->when($filters['month'] ?? null, fn ($q, $v) => $q->whereHas('promotionRecords', fn ($r) => $r
+                ->where('status', '!=', PromotionStatus::Dibatalkan->value)->whereMonth('planned_tmt', $v)))
+            ->orderByRaw('last_rank_tmt is null')
+            ->orderBy('last_rank_tmt')
+            ->orderBy('full_name')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        return $paginator->through(function (Employee $e) use ($today) {
+            $last = $e->last_rank_tmt ? CarbonImmutable::parse($e->last_rank_tmt) : $this->fallbackTmt($e);
+            $since = $e->pns_tmt ?? $e->cpns_tmt;
+
+            return [
+                'employee' => $e,
+                'last_tmt' => $last,
+                'in_rank' => $this->duration($last, $today),
+                'service' => $this->duration($since ? CarbonImmutable::instance($since) : null, $today),
+                'plan' => $e->promotionRecords->first(fn ($r) => $r->status->isOpen()),
+            ];
+        });
+    }
+
+    /** @return array{total: int, with_plan: int, without_plan: int} */
+    public function summary(): array
+    {
+        $total = $this->baseQuery()->count();
+        $with = $this->baseQuery()
+            ->whereHas('promotionRecords', fn ($r) => $r->whereIn('status', PromotionStatus::openValues()))
+            ->count();
+
+        return ['total' => $total, 'with_plan' => $with, 'without_plan' => $total - $with];
+    }
+
+    /** Fakta pangkat satu pegawai. @return array{rank_name: ?string, grade: ?string, last_tmt: ?CarbonImmutable, in_rank: ?string, service: ?string, service_since: ?CarbonImmutable} */
+    public function facts(Employee $employee, ?CarbonInterface $today = null): array
+    {
+        $today = $this->day($today);
+        $history = $this->lastHistory($employee, $today);
+        $since = $employee->pns_tmt ?? $employee->cpns_tmt;
+        $last = $history ? CarbonImmutable::instance($history->effective_tmt) : $this->fallbackTmt($employee);
+
+        return [
+            'rank_name' => $history?->rank_name ?? $employee->rank_name,
+            'grade' => $history?->grade ?? $employee->grade,
+            'last_tmt' => $last,
+            'in_rank' => $this->duration($last, $today),
+            'service' => $this->duration($since ? CarbonImmutable::instance($since) : null, $today),
+            'service_since' => $since ? CarbonImmutable::instance($since) : null,
+        ];
+    }
+
+    /** @param array{planned_tmt: string, target_rank_name?: ?string, target_grade?: ?string, notes?: ?string} $data */
+    public function createPlan(Employee $employee, array $data, ?CarbonInterface $today = null): PromotionRecord
+    {
+        $today = $this->day($today);
+
+        if ($employee->employment_type === 'PPPK') {
+            throw ValidationException::withMessages(['planned_tmt' => 'PPPK tidak dicatat di modul ini (aturan belum dikonfirmasi).']);
+        }
+
+        $planned = CarbonImmutable::parse($data['planned_tmt'])->startOfDay();
+        $facts = $this->facts($employee, $today);
+
+        if ($facts['last_tmt'] && $planned->lte($facts['last_tmt'])) {
+            throw ValidationException::withMessages([
+                'planned_tmt' => 'TMT rencana harus setelah TMT pangkat terakhir ('.$facts['last_tmt']->format('d-m-Y').').',
+            ]);
+        }
+
+        $existing = PromotionRecord::query()->where('employee_id', $employee->id)
+            ->whereIn('status', PromotionStatus::openValues())->first();
+        if ($existing) {
+            throw ValidationException::withMessages([
+                'planned_tmt' => 'Sudah ada rencana yang masih berjalan ('.$existing->planned_tmt->format('d-m-Y').', '
+                    .$existing->status->label().'). Selesaikan atau batalkan dulu.',
+            ]);
+        }
+
+        $targetGrade = filled($data['target_grade'] ?? null) ? SalaryTableRow::normalizeGrade($data['target_grade']) : null;
+
+        return PromotionRecord::create([
+            'employee_id' => $employee->id,
+            'planned_tmt' => $planned->toDateString(),
+            'status' => PromotionStatus::Direncanakan->value,
+            'old_rank_name' => $facts['rank_name'],
+            'old_grade' => $facts['grade'],
+            'new_rank_name' => filled($data['target_rank_name'] ?? null) ? trim($data['target_rank_name']) : null,
+            'new_grade' => $targetGrade,
+            'notes' => filled($data['notes'] ?? null) ? trim($data['notes']) : null,
+        ]);
+    }
+
+    /** "4 tahun 6 bulan"; null bila tanggal awal kosong atau di masa depan. */
+    public function duration(?CarbonInterface $from, CarbonInterface $to): ?string
+    {
+        if (! $from || $from->gt($to)) {
+            return null;
+        }
+
+        $months = (int) floor($from->diffInMonths($to));
+        $years = intdiv($months, 12);
+        $rest = $months % 12;
+
+        return match (true) {
+            $years > 0 && $rest > 0 => "{$years} tahun {$rest} bulan",
+            $years > 0 => "{$years} tahun",
+            default => "{$rest} bulan",
+        };
+    }
+
+    private function lastHistory(Employee $employee, CarbonImmutable $today): ?EmployeeRankHistory
+    {
+        return $employee->rankHistories()
+            ->whereDate('effective_tmt', '<=', $today->toDateString())
+            ->reorder()
+            ->orderByDesc('effective_tmt')
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    private function fallbackTmt(Employee $employee): ?CarbonImmutable
+    {
+        return $employee->rank_tmt ? CarbonImmutable::instance($employee->rank_tmt) : null;
+    }
+
+    private function baseQuery(): Builder
+    {
+        return Employee::query()
+            ->where('employment_status', 'aktif')
+            ->where(fn ($q) => $q->whereNull('employment_type')->orWhere('employment_type', '!=', 'PPPK'));
+    }
+
+    private function like(array $filters): ?string
+    {
+        $q = trim((string) ($filters['q'] ?? ''));
+
+        return $q === '' ? null : '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%';
+    }
+
+    private function day(?CarbonInterface $date): CarbonImmutable
+    {
+        return CarbonImmutable::instance($date ?? now())->startOfDay();
+    }
+}
+
+
+===== .\database\migrations\2026_12_07_035441_create_employee_rank_histories_table.php =====
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+       Schema::create('employee_rank_histories', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('employee_id')->constrained('employees')->restrictOnDelete();
+            $table->string('rank_name', 100)->nullable();
+            $table->string('grade', 10);
+            $table->date('effective_tmt');
+            $table->unsignedBigInteger('promotion_record_id')->nullable(); // FK menyusul
+            $table->string('origin', 20)->default('awal'); // awal|impor|kenaikan_pangkat|koreksi
+            $table->timestamps();
+
+            $table->index(['employee_id', 'effective_tmt']);
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('employee_rank_histories');
+    }
+};
+
+
+===== .\database\migrations\2026_12_21_071449_create_employee_document.php =====
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('employee_documents', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('employee_id')->constrained('employees')->restrictOnDelete();
+            $table->string('category', 30);
+            $table->string('title', 200);
+            $table->string('document_number', 100)->nullable();
+            $table->date('document_date')->nullable();
+            $table->text('description')->nullable();
+            $table->string('original_name', 255);
+            $table->string('stored_path', 255);   // nama acak, bukan nama asli
+            $table->string('mime', 100);
+            $table->unsignedBigInteger('size');    // byte
+            $table->foreignId('replaced_by_id')->nullable()->constrained('employee_documents')->nullOnDelete();
+            $table->timestamp('replaced_at')->nullable();
+            $table->timestamps();
+
+            $table->index(['employee_id', 'category']);
+            $table->index('document_number');
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('employee_document');
+    }
+};
+
+
+===== .\database\migrations\2026_12_30_011509_create_document_templates_table.php =====
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('document_templates', function (Blueprint $table) {
+            $table->id();
+            $table->string('name', 150);
+            $table->string('type', 30)->default('kgb');
+            $table->unsignedSmallInteger('version');
+            $table->string('original_name', 255);
+            $table->string('stored_path', 255);
+            $table->boolean('is_active')->default(true);
+            $table->json('placeholders')->nullable(); // penanda yang ditemukan di template saat didaftarkan
+            $table->timestamps();
+
+            $table->unique(['name', 'version']);
+            $table->index(['type', 'is_active']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('document_templates');
+    }
+};
+
+
+===== .\database\migrations\2026_12_30_011730_create_generated_documents_table.php =====
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('generated_documents', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('employee_id')->constrained('employees')->restrictOnDelete();
+            $table->foreignId('kgb_record_id')->constrained('kgb_records')->restrictOnDelete();
+            $table->foreignId('document_template_id')->constrained('document_templates')->restrictOnDelete();
+            $table->string('stored_path', 255);        // nama acak, bukan nama asli
+            $table->unsignedBigInteger('size');
+            $table->json('values');                    // snapshot nilai yang diisikan
+            $table->json('missing')->nullable();       // penanda yang dipakai template tetapi datanya kosong
+            $table->timestamp('generated_at');
+            $table->timestamps();
+
+            $table->index(['kgb_record_id', 'generated_at']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('generated_documents');
+    }
+};
+
+
+===== .\database\migrations\2026_12_30_073053_create_promotion_records_table.php =====
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('promotion_records', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('employee_id')->constrained('employees')->restrictOnDelete();
+            $table->date('planned_tmt');                     // TMT rencana, dicatat manual oleh administrator
+            $table->date('effective_tmt')->nullable();       // TMT pangkat baru menurut SK (Hari 25)
+            $table->string('status', 25)->default('direncanakan');
+
+            // Snapshot pangkat saat rencana dibuat, dan pangkat tujuan (opsional sampai ada SK)
+            $table->string('old_rank_name', 100)->nullable();
+            $table->string('old_grade', 10)->nullable();
+            $table->string('new_rank_name', 100)->nullable();
+            $table->string('new_grade', 10)->nullable();
+
+            $table->string('sk_number', 100)->nullable();
+            $table->date('sk_date')->nullable();
+            $table->foreignId('sk_document_id')->nullable()->constrained('employee_documents')->restrictOnDelete();
+            $table->text('notes')->nullable();
+            $table->timestamps();
+
+            $table->index(['employee_id', 'planned_tmt']);
+            $table->index('status');
+            $table->index('planned_tmt');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('promotion_records');
+    }
+};
+
+
+===== .\database\migrations\2026_12_30_073214_add_promotion_foreign_keys.php =====
+
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('employee_rank_histories', function (Blueprint $table) {
+            $table->foreign('promotion_record_id')->references('id')->on('promotion_records')->restrictOnDelete();
+        });
+        Schema::table('employee_career_events', function (Blueprint $table) {
+            $table->foreign('promotion_record_id')->references('id')->on('promotion_records')->restrictOnDelete();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('employee_rank_histories', function (Blueprint $table) {
+            $table->dropForeign(['promotion_record_id']);
+        });
+        Schema::table('employee_career_events', function (Blueprint $table) {
+            $table->dropForeign(['promotion_record_id']);
+        });
+    }
+};
+
+
+===== .\resources\views\components\timeline-item.blade.php =====
+
+@props(['event'])
+@php
+    $cat = \App\Models\EmployeeCareerEvent::CATEGORIES[$event->category]
+        ?? ['label' => $event->category, 'dot' => 'bg-slate-400', 'badge' => 'bg-slate-100 text-slate-700 ring-slate-200'];
+    $sourceUrl = $event->sourceUrl();
+@endphp
+<li class="relative ml-6 pb-5" x-data="{ open: false }">
+    <span class="absolute -left-[30px] top-4 h-3 w-3 rounded-full ring-4 ring-slate-100 {{ $cat['dot'] }}"></span>
+
+    <div class="rounded-xl border border-slate-200 bg-white">
+        <button type="button" @click="open = !open" class="flex w-full items-start justify-between gap-3 px-4 py-3 text-left">
+            <div class="min-w-0">
+                <div class="text-xs text-slate-500">{{ $event->displayDate() }}</div>
+                <div class="font-medium text-slate-800 break-words">{{ $event->title }}</div>
+                <span class="mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset {{ $cat['badge'] }}">{{ $cat['label'] }}</span>
+            </div>
+            <span class="shrink-0 text-sm text-slate-400" x-text="open ? 'Tutup' : 'Detail'">Detail</span>
+        </button>
+
+        <div x-show="open" x-cloak class="space-y-3 border-t border-slate-100 px-4 py-3 text-sm">
+            @if (! empty($event->detail))
+                <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                    @foreach ($event->detail as $label => $value)
+                        <div>
+                            <dt class="text-slate-500">{{ $label }}</dt>
+                            <dd class="font-medium break-words">{{ is_scalar($value) ? $value : json_encode($value) }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            @endif
+            @if ($event->description)
+                <p class="text-slate-600">{{ $event->description }}</p>
+            @endif
+            <div class="flex flex-wrap gap-4">
+                <a href="{{ route('employees.timeline.event', [$event->employee_id, $event->id]) }}"
+                   class="inline-block text-slate-700 underline">Halaman detail</a>
+                @if ($sourceUrl)
+                    <a href="{{ $sourceUrl }}" class="inline-block text-slate-700 underline">Lihat data asal</a>
+                @endif
+            </div>
+        </div>
+    </div>
+</li>
+
+
+===== .\resources\views\employees\documents.blade.php =====
+
+@extends('layouts.app')
+@section('title', 'Dokumen - '.$employee->full_name)
+@section('content')
+@php $input = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm'; @endphp
+
+<x-page-header title="Dokumen Pegawai" :subtitle="$employee->full_name.' Â· '.$employee->nip" />
+
+<a href="{{ route('employees.show', $employee) }}" class="inline-block mb-4 text-sm text-slate-600 hover:underline">&larr; Kembali ke profil</a>
+
+@if (session('status'))
+    <div class="mb-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3">{{ session('status') }}</div>
+@endif
+@if ($errors->any())
+    <div class="mb-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">
+        <ul class="list-disc pl-5">
+            @foreach ($errors->all() as $message) <li>{{ $message }}</li> @endforeach
+        </ul>
+    </div>
+@endif
+
+<div class="bg-white rounded-xl border border-slate-200 p-6 mb-6">
+    <h3 class="font-semibold mb-4">Unggah dokumen</h3>
+    <form method="POST" action="{{ route('employees.documents.store', $employee) }}" enctype="multipart/form-data"
+          class="grid gap-4 sm:grid-cols-2">
+        @csrf
+        <div>
+            <label for="category" class="block text-sm font-medium mb-1">Kategori *</label>
+            <select id="category" name="category" class="{{ $input }}">
+                <option value="">Pilih kategori</option>
+                @foreach ($categories as $key => $label)
+                    <option value="{{ $key }}" @selected(old('category') === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label for="title" class="block text-sm font-medium mb-1">Judul *</label>
+            <input id="title" name="title" type="text" value="{{ old('title') }}" class="{{ $input }}">
+        </div>
+        <div>
+            <label for="document_number" class="block text-sm font-medium mb-1">Nomor dokumen</label>
+            <input id="document_number" name="document_number" type="text" value="{{ old('document_number') }}" class="{{ $input }}">
+        </div>
+        <div>
+            <label for="document_date" class="block text-sm font-medium mb-1">Tanggal dokumen</label>
+            <input id="document_date" name="document_date" type="date" value="{{ old('document_date') }}" class="{{ $input }}">
+        </div>
+        <div class="sm:col-span-2">
+            <label for="description" class="block text-sm font-medium mb-1">Catatan</label>
+            <input id="description" name="description" type="text" value="{{ old('description') }}" class="{{ $input }}">
+        </div>
+        <div class="sm:col-span-2">
+            <label for="file" class="block text-sm font-medium mb-1">File * <span class="font-normal text-slate-500">(PDF, DOCX, JPG, PNG; maks. 10 MB)</span></label>
+            <input id="file" name="file" type="file" accept=".pdf,.docx,.jpg,.jpeg,.png" class="{{ $input }}">
+        </div>
+        <div class="sm:col-span-2">
+            <button class="bg-slate-800 hover:bg-slate-900 text-white rounded-lg px-5 py-2 text-sm font-medium">Unggah</button>
+        </div>
+    </form>
+</div>
+
+<div class="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">
+    <div class="px-6 py-4 border-b border-slate-100 font-semibold">Dokumen aktif ({{ $active->count() }})</div>
+    <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+            <thead class="bg-slate-50 text-left text-slate-600">
+                <tr>
+                    <th class="px-4 py-2 font-medium">Kategori</th>
+                    <th class="px-4 py-2 font-medium">Judul</th>
+                    <th class="px-4 py-2 font-medium">Nomor / tanggal</th>
+                    <th class="px-4 py-2 font-medium">File</th>
+                    <th class="px-4 py-2 font-medium">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse ($active as $doc)
+                    <tr>
+                        <td class="px-4 py-3 whitespace-nowrap">{{ $doc->categoryLabel() }}</td>
+                        <td class="px-4 py-3">
+                            <div class="font-medium break-words">{{ $doc->title }}</div>
+                            @if ($doc->description)<div class="text-xs text-slate-500">{{ $doc->description }}</div>@endif
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            {{ $doc->document_number ?? '-' }}
+                            <div class="text-xs text-slate-500">{{ $doc->document_date?->format('d-m-Y') ?? '-' }}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="break-all">{{ $doc->original_name }}</div>
+                            <div class="text-xs text-slate-500">{{ $doc->humanSize() }}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="flex flex-wrap gap-x-4 gap-y-1">
+                                @if ($doc->previewable())
+                                    <a href="{{ route('employees.documents.preview', [$employee, $doc]) }}" target="_blank" class="underline">Lihat</a>
+                                @endif
+                                <a href="{{ route('employees.documents.download', [$employee, $doc]) }}" class="underline">Unduh</a>
+                            </div>
+                            <details class="mt-1">
+                                <summary class="cursor-pointer text-slate-600">Ganti file</summary>
+                                <form method="POST" action="{{ route('employees.documents.replace', [$employee, $doc]) }}"
+                                      enctype="multipart/form-data" class="mt-2 space-y-2">
+                                    @csrf
+                                    <input name="file" type="file" accept=".pdf,.docx,.jpg,.jpeg,.png" class="{{ $input }}">
+                                    <button class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50">Simpan pengganti</button>
+                                </form>
+                            </details>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="px-4 py-10 text-center text-slate-500">Belum ada dokumen. Unggah dokumen pertama di atas.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if ($history->isNotEmpty())
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 font-semibold">Riwayat file yang sudah diganti ({{ $history->count() }})</div>
+        <ul class="divide-y divide-slate-100 text-sm">
+            @foreach ($history as $doc)
+                <li class="px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-medium break-words">{{ $doc->title }} Â· {{ $doc->categoryLabel() }}</div>
+                        <div class="text-xs text-slate-500 break-all">{{ $doc->original_name }} Â· diganti {{ $doc->replaced_at?->format('d-m-Y H:i') }}</div>
+                    </div>
+                    <a href="{{ route('employees.documents.download', [$employee, $doc]) }}" class="underline">Unduh</a>
+                </li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+@endsection
+
+
+===== .\resources\views\employees\promotion.blade.php =====
+
+@extends('layouts.app')
+@section('title', 'Pangkat - '.$employee->full_name)
+@section('content')
+@php
+    $fmt = fn ($d) => $d?->format('d-m-Y') ?? '-';
+    $input = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
+@endphp
+
+<x-page-header title="Pangkat Pegawai" :subtitle="$employee->full_name.' Â· '.$employee->nip" />
+
+<a href="{{ route('employees.show', $employee) }}" class="inline-block mb-4 text-sm text-slate-600 hover:underline">&larr; Kembali ke profil</a>
+
+@if (session('status'))
+    <div class="mb-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3">{{ session('status') }}</div>
+@endif
+@if ($errors->any())
+    <div class="mb-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">
+        <ul class="list-disc pl-5">@foreach ($errors->all() as $message) <li>{{ $message }}</li> @endforeach</ul>
+    </div>
+@endif
+
+<div class="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-6">
+    <x-stat-card label="Pangkat / golongan" :value="trim(($facts['rank_name'] ?? '-').' '.($facts['grade'] ? '('.$facts['grade'].')' : ''))" />
+    <x-stat-card label="TMT pangkat terakhir" :value="$fmt($facts['last_tmt'])" />
+    <x-stat-card label="Lama di pangkat" :value="$facts['in_rank'] ?? '-'" />
+    <x-stat-card label="Masa kerja" :value="$facts['service'] ?? '-'" :hint="$facts['service_since'] ? 'sejak '.$fmt($facts['service_since']) : null" />
+</div>
+
+@if ($isPppk)
+    <div class="mb-6 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3">
+        PPPK tidak dicatat di modul kenaikan pangkat (aturannya belum dikonfirmasi).
+    </div>
+@elseif (! $hasOpenPlan)
+    <div class="bg-white rounded-xl border border-slate-200 p-6 mb-6">
+        <h3 class="font-semibold mb-1">Catat rencana kenaikan pangkat</h3>
+        <p class="text-sm text-slate-500 mb-4">Untuk rencana yang Anda tetapkan sendiri. Belum mengubah pangkat atau riwayat pangkat; itu terjadi saat SK dicatat.</p>
+        <form method="POST" action="{{ route('employees.promotion.store', $employee) }}" class="grid gap-4 sm:grid-cols-2">
+            @csrf
+            <div>
+                <label for="planned_tmt" class="block text-sm font-medium mb-1">TMT rencana *</label>
+                <input id="planned_tmt" type="date" name="planned_tmt" value="{{ old('planned_tmt') }}" class="{{ $input }}">
+            </div>
+            <div>
+                <label for="target_grade" class="block text-sm font-medium mb-1">Golongan tujuan (opsional)</label>
+                <input id="target_grade" type="text" name="target_grade" value="{{ old('target_grade') }}" placeholder="mis. III/b" class="{{ $input }}">
+            </div>
+            <div>
+                <label for="target_rank_name" class="block text-sm font-medium mb-1">Pangkat tujuan (opsional)</label>
+                <input id="target_rank_name" type="text" name="target_rank_name" value="{{ old('target_rank_name') }}" class="{{ $input }}">
+            </div>
+            <div>
+                <label for="notes" class="block text-sm font-medium mb-1">Catatan</label>
+                <input id="notes" type="text" name="notes" value="{{ old('notes') }}" class="{{ $input }}">
+            </div>
+            <div class="sm:col-span-2">
+                <button class="bg-slate-800 hover:bg-slate-900 text-white rounded-lg px-5 py-2 text-sm font-medium">Simpan rencana</button>
+            </div>
+        </form>
+    </div>
+@else
+    <div class="mb-6 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-sm px-4 py-3">
+        Sudah ada rencana yang masih berjalan. Rencana baru dapat dicatat setelah rencana itu selesai atau dibatalkan.
+    </div>
+@endif
+
+<div class="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">
+    <div class="px-6 py-4 border-b border-slate-100 font-semibold">Rencana kenaikan pangkat ({{ $records->count() }})</div>
+    <ul class="divide-y divide-slate-100 text-sm">
+        @forelse ($records as $r)
+            <li class="px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <div class="font-medium">TMT rencana {{ $fmt($r->planned_tmt) }}</div>
+                    <div class="text-xs text-slate-500">
+                        dari {{ $r->old_rank_name ?? '-' }} {{ $r->old_grade ? '('.$r->old_grade.')' : '' }}
+                        @if ($r->new_grade || $r->new_rank_name) â†’ {{ $r->new_rank_name ?? '' }} {{ $r->new_grade ? '('.$r->new_grade.')' : '' }} @endif
+                        @if ($r->notes) Â· {{ $r->notes }} @endif
+                    </div>
+                </div>
+                <span class="inline-flex rounded-full bg-slate-100 text-slate-700 px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ring-slate-200">{{ $r->status->label() }}</span>
+            </li>
+        @empty
+            <li class="px-6 py-8 text-center text-slate-500">Belum ada rencana.</li>
+        @endforelse
+    </ul>
+</div>
+
+<div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-100 font-semibold">Riwayat pangkat</div>
+    <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+            <thead class="bg-slate-50 text-left text-slate-600">
+                <tr>
+                    <th class="px-6 py-2 font-medium">TMT</th>
+                    <th class="px-6 py-2 font-medium">Pangkat</th>
+                    <th class="px-6 py-2 font-medium">Golongan</th>
+                    <th class="px-6 py-2 font-medium">Asal data</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse ($histories as $h)
+                    <tr>
+                        <td class="px-6 py-2">{{ $fmt($h->effective_tmt) }}</td>
+                        <td class="px-6 py-2">{{ $h->rank_name ?? '-' }}</td>
+                        <td class="px-6 py-2">{{ $h->grade }}</td>
+                        <td class="px-6 py-2">{{ $h->origin }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="px-6 py-8 text-center text-slate-500">Belum ada riwayat pangkat.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+@endsection
+
+
+===== .\resources\views\employees\timeline-event.blade.php =====
+
+@extends('layouts.app')
+@section('title', $event->title)
+@section('content')
+@php
+    $badge = $category['badge'] ?? 'bg-slate-100 text-slate-700 ring-slate-200';
+    $sourceUrl = $event->sourceUrl();
+@endphp
+
+<x-page-header title="Detail Peristiwa" :subtitle="$employee->full_name.' Â· '.$employee->nip" />
+
+<a href="{{ route('employees.timeline', $employee) }}" class="inline-block mb-4 text-sm text-slate-600 hover:underline">&larr; Kembali ke timeline</a>
+
+<div class="bg-white rounded-xl border border-slate-200 p-6 max-w-3xl">
+    <div class="flex flex-wrap items-center gap-2 mb-3">
+        <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset {{ $badge }}">
+            {{ $category['label'] ?? $event->category }}
+        </span>
+        <span class="text-sm text-slate-500">{{ $event->displayDate() }}</span>
+    </div>
+
+    <h2 class="text-lg font-semibold text-slate-800 break-words">{{ $event->title }}</h2>
+
+    @if ($event->description)
+        <p class="mt-2 text-sm text-slate-600 whitespace-pre-line">{{ $event->description }}</p>
+    @endif
+
+    @if (! empty($event->detail))
+        <dl class="mt-5 grid gap-x-8 gap-y-3 sm:grid-cols-2 text-sm">
+            @foreach ($event->detail as $label => $value)
+                <div>
+                    <dt class="text-slate-500">{{ $label }}</dt>
+                    <dd class="font-medium break-words">{{ is_scalar($value) ? $value : json_encode($value) }}</dd>
+                </div>
+            @endforeach
+        </dl>
+    @endif
+
+    <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
+        @if ($sourceUrl)
+            <a href="{{ $sourceUrl }}" class="bg-slate-800 hover:bg-slate-900 text-white rounded-lg px-4 py-2 text-sm font-medium">
+                Buka {{ strtolower($event->sourceLabel() ?? 'transaksi sumber') }}
+            </a>
+        @else
+            <span class="text-sm text-slate-500">Peristiwa ini berasal dari data induk pegawai.</span>
+        @endif
+        <a href="{{ route('employees.timeline', $employee) }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">Kembali</a>
+    </div>
+</div>
+@endsection
+
+
+===== .\resources\views\employees\timeline-print.blade.php =====
+
+@php
+    $fmt = fn ($d) => $d?->format('d-m-Y') ?? '-';
+    $rows = [
+        ['NIP', $employee->nip, 'Pangkat / golongan', trim(($employee->rank_name ?? '-').' '.($employee->grade ? '('.$employee->grade.')' : ''))],
+        ['Nama', $employee->full_name, 'Jabatan', $employee->position_name ?? '-'],
+        ['Tempat, tgl. lahir', trim(($employee->birth_place ?? '-').', '.$fmt($employee->birth_date)), 'Unit kerja', $employee->organizationalUnit?->name ?? '-'],
+        ['TMT CPNS', $fmt($employee->cpns_tmt), 'Jurusan', $employee->department?->name ?? '-'],
+        ['TMT PNS', $fmt($employee->pns_tmt), 'Jenis pegawai', $employee->employment_type ?? '-'],
+    ];
+@endphp
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <title>Riwayat Karier - {{ $employee->full_name }}</title>
+    <style>
+        @page { margin: 50px 40px 60px 40px; }
+        body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #1e293b; margin: 0; }
+        h1 { font-size: 15px; margin: 0 0 2px 0; text-transform: uppercase; }
+        .sub { color: #64748b; margin-bottom: 12px; }
+        table { width: 100%; border-collapse: collapse; }
+        .ident { margin-bottom: 10px; }
+        .ident td { padding: 2px 4px; vertical-align: top; }
+        .ident .lbl { width: 17%; color: #64748b; }
+        .filters { margin: 8px 0; color: #475569; }
+        .events th { background: #f1f5f9; text-align: left; padding: 5px 6px; border: 1px solid #cbd5e1; }
+        .events td { padding: 5px 6px; border: 1px solid #cbd5e1; vertical-align: top; }
+        .events tr { page-break-inside: avoid; }
+        .detail { color: #64748b; margin-top: 2px; }
+        .empty { padding: 20px; text-align: center; color: #64748b; border: 1px solid #cbd5e1; }
+        .footer { position: fixed; bottom: -35px; left: 0; right: 0; font-size: 9px; color: #64748b; border-top: 1px solid #cbd5e1; padding-top: 4px; }
+        .pagenum:before { content: counter(page); }
+        .toolbar { margin: 0 0 14px 0; }
+        .toolbar a, .toolbar button { font-size: 12px; padding: 6px 12px; border: 1px solid #94a3b8; background: #fff; border-radius: 6px; cursor: pointer; text-decoration: none; color: #1e293b; }
+        @media print { .no-print { display: none; } }
+    </style>
+</head>
+<body>
+    @unless ($pdf)
+        <div class="toolbar no-print">
+            <button type="button" onclick="window.print()">Cetak</button>
+            <a href="{{ route('employees.timeline', ['employee' => $employee] + request()->query()) }}">Kembali</a>
+            <a href="{{ route('employees.timeline.pdf', ['employee' => $employee] + request()->query()) }}">Unduh PDF</a>
+        </div>
+    @endunless
+
+    <h1>Riwayat Karier Pegawai</h1>
+    <div class="sub">SI-CAREER Â· Sistem Informasi Career dan Administrasi Pegawai</div>
+
+    <table class="ident">
+        @foreach ($rows as [$l1, $v1, $l2, $v2])
+            <tr>
+                <td class="lbl">{{ $l1 }}</td><td>: {{ $v1 }}</td>
+                <td class="lbl">{{ $l2 }}</td><td>: {{ $v2 }}</td>
+            </tr>
+        @endforeach
+    </table>
+
+    <div class="filters">
+        @foreach ($filterText as $label => $value)
+            {{ $label }}: <strong>{{ $value }}</strong>@if (! $loop->last) &nbsp;Â·&nbsp; @endif
+        @endforeach
+        &nbsp;Â·&nbsp; Jumlah peristiwa: <strong>{{ $events->count() }}</strong>
+    </div>
+
+    @if ($events->isEmpty())
+        <div class="empty">Tidak ada peristiwa untuk filter ini.</div>
+    @else
+        <table class="events">
+            <thead>
+                <tr>
+                    <th style="width: 12%">Tanggal</th>
+                    <th style="width: 20%">Kategori</th>
+                    <th>Peristiwa</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($events as $event)
+                    @php
+                        $cat = \App\Models\EmployeeCareerEvent::CATEGORIES[$event->category]['label'] ?? $event->category;
+                        $pairs = collect($event->detail ?? [])
+                            ->filter(fn ($v) => is_scalar($v))
+                            ->map(fn ($v, $k) => $k.': '.$v)
+                            ->implode(' Â· ');
+                    @endphp
+                    <tr>
+                        <td>{{ $event->displayDate() }}</td>
+                        <td>{{ $cat }}</td>
+                        <td>
+                            <strong>{{ $event->title }}</strong>
+                            @if ($pairs !== '')<div class="detail">{{ $pairs }}</div>@endif
+                            @if ($event->description)<div class="detail">{{ $event->description }}</div>@endif
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+
+    <div class="footer">
+        SI-CAREER Â· {{ $employee->full_name }} Â· Dicetak {{ now()->format('d-m-Y H:i') }}
+        @if ($pdf) Â· Halaman <span class="pagenum"></span> @endif
+    </div>
+</body>
+</html>
+
+
+===== .\resources\views\employees\timeline.blade.php =====
+
+@extends('layouts.app')
+@section('title', 'Career Timeline - '.$employee->full_name)
+@section('content')
+@php
+    $grouped = $events->groupBy(fn ($event) => $event->event_date->year);
+    $filtered = ! empty($filters['category']) || ! empty($filters['year']);
+@endphp
+
+<x-page-header title="Career Timeline" :subtitle="$employee->full_name.' Â· '.$employee->nip" />
+
+<div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+    <a href="{{ route('employees.show', $employee) }}" class="text-slate-600 hover:underline">&larr; Kembali ke profil</a>
+    <a href="{{ route('employees.timeline.print', ['employee' => $employee] + request()->query()) }}" target="_blank"
+       class="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">Cetak</a>
+    <a href="{{ route('employees.timeline.pdf', ['employee' => $employee] + request()->query()) }}"
+       class="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50">Unduh PDF</a>
+</div>
+
+@if ($errors->any())
+    <div class="mb-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">{{ $errors->first() }}</div>
+@endif
+
+<form method="GET" action="{{ route('employees.timeline', $employee) }}"
+      class="mb-4 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4">
+    <select name="category" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Semua kategori</option>
+        @foreach ($categories as $key => $category)
+            <option value="{{ $key }}" @selected(($filters['category'] ?? null) === $key)>{{ $category['label'] }}</option>
+        @endforeach
+    </select>
+    <select name="year" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Semua tahun</option>
+        @foreach ($years as $year)
+            <option value="{{ $year }}" @selected((string) ($filters['year'] ?? '') === (string) $year)>{{ $year }}</option>
+        @endforeach
+    </select>
+    <select name="order" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="desc" @selected(($filters['order'] ?? 'desc') === 'desc')>Terbaru dulu</option>
+        <option value="asc" @selected(($filters['order'] ?? 'desc') === 'asc')>Terlama dulu</option>
+    </select>
+    <div class="flex gap-2">
+        <button class="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-900">Terapkan</button>
+        <a href="{{ route('employees.timeline', $employee) }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">Reset</a>
+    </div>
+</form>
+
+<p class="mb-4 text-sm text-slate-500">
+    Menampilkan {{ $events->count() }} dari {{ $totalEvents }} peristiwa.
+    Klik sebuah peristiwa untuk melihat detailnya.
+</p>
+
+@forelse ($grouped as $year => $yearEvents)
+    <h3 class="mb-3 mt-6 text-sm font-semibold text-slate-600">{{ $year }}</h3>
+    <ol class="relative ml-1.5 border-l border-slate-300">
+        @foreach ($yearEvents as $event)
+            <x-timeline-item :event="$event" />
+        @endforeach
+    </ol>
+@empty
+    <div class="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-500">
+        @if ($filtered)
+            Tidak ada peristiwa untuk filter ini.
+        @else
+            Belum ada peristiwa. Timeline terbentuk otomatis dari data kepegawaian, riwayat pangkat, jabatan, dan pendidikan.
+        @endif
+    </div>
+@endforelse
+
+<p class="mt-8 text-xs text-slate-500">
+    Peristiwa KGB, penundaan KGB, dan pensiun akan muncul setelah modulnya dibangun (Hari 14 dan seterusnya).
+</p>
+@endsection
+
+
+===== .\resources\views\promotions\index.blade.php =====
+
+@extends('layouts.app')
+@section('title', 'Kenaikan Pangkat')
+@section('content')
+@php
+    $fmt = fn ($d) => $d?->format('d-m-Y') ?? '-';
+    $input = 'rounded-lg border border-slate-300 px-3 py-2 text-sm';
+    $months = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
+               7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'];
+@endphp
+
+<x-page-header title="Monitoring Kenaikan Pangkat" subtitle="Fakta pangkat pegawai dan rencana yang Anda catat." />
+
+<div class="grid gap-3 grid-cols-2 lg:grid-cols-3 mb-6">
+    <x-stat-card label="Pegawai (PNS aktif)" :value="$summary['total']" hint="PPPK tidak termasuk" />
+    <x-stat-card label="Punya rencana berjalan" :value="$summary['with_plan']" hint="rencana yang Anda catat" />
+    <x-stat-card label="Belum ada rencana" :value="$summary['without_plan']" hint="bukan berarti belum memenuhi syarat" />
+</div>
+
+<form method="GET" action="{{ route('promotions.index') }}" class="bg-white rounded-xl border border-slate-200 p-4 mb-4 space-y-3">
+    <div class="grid gap-3 grid-cols-1 md:grid-cols-3 lg:grid-cols-6">
+        <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Cari NIP atau nama" class="{{ $input }}">
+        <select name="department" class="{{ $input }}">
+            <option value="">Semua jurusan</option>
+            @foreach ($departments as $department)
+                <option value="{{ $department->id }}" @selected((string) ($filters['department'] ?? '') === (string) $department->id)>{{ $department->name }}</option>
+            @endforeach
+        </select>
+        <input type="text" name="grade" value="{{ $filters['grade'] ?? '' }}" placeholder="Golongan (mis. III/b)" class="{{ $input }}">
+        <select name="plan" class="{{ $input }}">
+            <option value="">Semua rencana</option>
+            <option value="belum_ada" @selected(($filters['plan'] ?? null) === 'belum_ada')>Belum ada rencana berjalan</option>
+            @foreach ($statuses as $status)
+                <option value="{{ $status->value }}" @selected(($filters['plan'] ?? null) === $status->value)>{{ $status->label() }}</option>
+            @endforeach
+        </select>
+        <select name="month" class="{{ $input }}">
+            <option value="">Bulan rencana</option>
+            @foreach ($months as $n => $name)
+                <option value="{{ $n }}" @selected((string) ($filters['month'] ?? '') === (string) $n)>{{ $name }}</option>
+            @endforeach
+        </select>
+        <input type="number" name="year" value="{{ $filters['year'] ?? '' }}" placeholder="Tahun rencana" min="2000" max="2100" class="{{ $input }}">
+    </div>
+    <div class="flex gap-2">
+        <button class="bg-slate-800 hover:bg-slate-900 text-white rounded-lg px-4 py-2 text-sm font-medium">Terapkan</button>
+        <a href="{{ route('promotions.index') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">Reset</a>
+    </div>
+    @if ($errors->any()) <p class="text-sm text-red-600">{{ $errors->first() }}</p> @endif
+</form>
+
+<div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="min-w-full text-sm">
+            <thead class="bg-slate-50 text-left text-slate-600">
+                <tr>
+                    <th class="px-4 py-3 font-medium">Pegawai</th>
+                    <th class="px-4 py-3 font-medium">Pangkat / Gol.</th>
+                    <th class="px-4 py-3 font-medium">TMT pangkat terakhir</th>
+                    <th class="px-4 py-3 font-medium">Lama di pangkat</th>
+                    <th class="px-4 py-3 font-medium">Masa kerja</th>
+                    <th class="px-4 py-3 font-medium">Jabatan</th>
+                    <th class="px-4 py-3 font-medium">Rencana</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse ($items as $row)
+                    @php $e = $row['employee']; @endphp
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3">
+                            <a href="{{ route('employees.promotion.show', $e) }}" class="font-medium hover:underline">{{ $e->full_name }}</a>
+                            <div class="font-mono text-xs text-slate-500">{{ $e->nip }}</div>
+                            <div class="text-xs text-slate-500">{{ $e->department?->name ?? '-' }}</div>
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap">{{ $e->rank_name ?? '-' }} {{ $e->grade ? '('.$e->grade.')' : '' }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">{{ $fmt($row['last_tmt']) }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">{{ $row['in_rank'] ?? '-' }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">{{ $row['service'] ?? '-' }}</td>
+                        <td class="px-4 py-3">{{ $e->position_name ?? '-' }}<div class="text-xs text-slate-500">{{ $e->position_level }}</div></td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            @if ($row['plan'])
+                                <div class="font-medium">{{ $fmt($row['plan']->planned_tmt) }}</div>
+                                <span class="inline-flex rounded-full bg-slate-100 text-slate-700 px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ring-slate-200">{{ $row['plan']->status->label() }}</span>
+                            @else
+                                <span class="text-slate-400">belum ada</span>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" class="px-4 py-12 text-center text-slate-500">Tidak ada pegawai yang sesuai.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    @if ($items->total() > 0)
+        <div class="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-sm text-slate-600">Menampilkan {{ $items->firstItem() }}â€“{{ $items->lastItem() }} dari {{ $items->total() }}</p>
+            {{ $items->links() }}
+        </div>
+    @endif
+</div>
+
+<p class="mt-4 text-xs text-slate-500">
+    Urutan: pangkat yang paling lama dipegang lebih dulu. Daftar ini hanya menampilkan data dan tidak menyimpulkan kelayakan.
+    Syarat dan jadwal kenaikan pangkat Anda catat sendiri sebagai rencana, sesuai ketentuan yang berlaku.
+</p>
+@endsection
+
+
+===== .\tests\Feature\CareerTimelineSyncTest.php =====
+
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Employee;
+use App\Models\EmployeeCareerEvent;
+use App\Models\EmployeeEducation;
+use App\Models\EmployeePositionHistory;
+use App\Models\EmployeeRankHistory;
+use App\Services\CareerTimelineService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CareerTimelineSyncTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function employee(): Employee
+    {
+        return Employee::factory()->create([
+            'employment_type' => 'PNS',
+            'cpns_tmt' => '2018-01-01',
+            'pns_tmt' => '2019-03-01',
+        ]);
+    }
+
+    public function test_master_events_created_once_and_updated_without_duplicate(): void
+    {
+        $e = $this->employee();
+
+        $this->assertSame(1, EmployeeCareerEvent::where('employee_id', $e->id)->where('category', 'cpns')->count());
+        $this->assertSame(1, EmployeeCareerEvent::where('employee_id', $e->id)->where('category', 'pns')->count());
+
+        $e->update(['pns_tmt' => '2019-04-01']);
+
+        $pns = EmployeeCareerEvent::where('employee_id', $e->id)->where('category', 'pns')->get();
+        $this->assertCount(1, $pns);
+        $this->assertSame('2019-04-01', $pns->first()->event_date->toDateString());
+    }
+
+    public function test_rank_history_appears_once_and_follows_updates(): void
+    {
+        $e = $this->employee();
+        $h = EmployeeRankHistory::forceCreate([
+            'employee_id' => $e->id, 'rank_name' => 'Penata Muda', 'grade' => 'III/a',
+            'effective_tmt' => '2019-03-01', 'origin' => 'awal',
+        ]);
+        $h->update(['effective_tmt' => '2019-04-01']);
+        $h->update(['rank_name' => 'Penata Muda Tk. I']);
+
+        $events = EmployeeCareerEvent::where('rank_history_id', $h->id)->get();
+        $this->assertCount(1, $events);
+        $this->assertSame('pangkat', $events->first()->category);
+        $this->assertSame('2019-04-01', $events->first()->event_date->toDateString());
+    }
+
+    public function test_promotion_position_uses_functional_category(): void
+    {
+        $e = $this->employee();
+        $a = EmployeePositionHistory::forceCreate([
+            'employee_id' => $e->id, 'position_name' => 'Asisten Ahli',
+            'effective_tmt' => '2020-01-01', 'origin' => 'impor',
+        ]);
+        $b = EmployeePositionHistory::forceCreate([
+            'employee_id' => $e->id, 'position_name' => 'Lektor',
+            'effective_tmt' => '2023-01-01', 'origin' => 'kenaikan_jabatan',
+        ]);
+
+        $this->assertSame('perpindahan_jabatan', EmployeeCareerEvent::where('position_history_id', $a->id)->value('category'));
+        $this->assertSame('jabatan_fungsional', EmployeeCareerEvent::where('position_history_id', $b->id)->value('category'));
+    }
+
+    public function test_education_event_disappears_when_year_removed(): void
+    {
+        $e = $this->employee();
+        $edu = EmployeeEducation::forceCreate([
+            'employee_id' => $e->id, 'level' => 'S1', 'study_program' => 'Agribisnis',
+            'graduation_year' => 2015, 'origin' => 'impor',
+        ]);
+        $this->assertSame(1, EmployeeCareerEvent::where('education_id', $edu->id)->count());
+
+        $edu->update(['graduation_year' => null]);
+        $this->assertSame(0, EmployeeCareerEvent::where('education_id', $edu->id)->count());
+    }
+
+    public function test_deleting_source_row_removes_event_without_fk_error(): void
+    {
+        $e = $this->employee();
+        $h = EmployeeRankHistory::forceCreate([
+            'employee_id' => $e->id, 'grade' => 'III/a', 'effective_tmt' => '2019-03-01', 'origin' => 'awal',
+        ]);
+
+        $h->delete();
+
+        $this->assertSame(0, EmployeeCareerEvent::where('rank_history_id', $h->id)->count());
+    }
+
+    public function test_record_source_is_idempotent_for_future_modules(): void
+    {
+        $e = $this->employee();
+        $record = \App\Models\KgbRecord::create([
+            'employee_id' => $e->id,
+            'basis_type' => 'tmt_pns',
+            'cycle_years' => 2,
+            'planned_tmt' => '2021-03-01',
+            'status' => 'upcoming',
+        ]);
+
+        $svc = app(CareerTimelineService::class);
+        $attrs = ['category' => 'kgb', 'event_date' => '2021-03-01', 'title' => 'KGB 2021'];
+
+        $svc->recordSource('kgb_record_id', $record->id, $e->id, $attrs);
+        $svc->recordSource('kgb_record_id', $record->id, $e->id, ['title' => 'KGB 2021 (revisi)'] + $attrs);
+
+        $events = EmployeeCareerEvent::where('kgb_record_id', $record->id)->get();
+        $this->assertCount(1, $events);
+        $this->assertSame('KGB 2021 (revisi)', $events->first()->title);
+    }
+
+    public function test_record_source_rejects_unknown_column_and_category(): void
+    {
+        $e = $this->employee();
+        $svc = app(CareerTimelineService::class);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $svc->recordSource('employee_id', 1, $e->id, ['category' => 'kgb', 'event_date' => '2021-03-01', 'title' => 'x']);
+    }
+
+    public function test_rebuild_does_not_create_duplicates(): void
+    {
+        $e = $this->employee();
+        EmployeeRankHistory::forceCreate([
+            'employee_id' => $e->id, 'grade' => 'III/a', 'effective_tmt' => '2019-03-01', 'origin' => 'awal',
+        ]);
+        $before = EmployeeCareerEvent::where('employee_id', $e->id)->count();
+
+        app(CareerTimelineService::class)->rebuildEmployee($e);
+        app(CareerTimelineService::class)->rebuildEmployee($e);
+
+        $this->assertSame($before, EmployeeCareerEvent::where('employee_id', $e->id)->count());
+    }
+}
+
+
+===== .\tests\Feature\CareerTimelineTest.php =====
+
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Employee;
+use App\Models\EmployeeCareerEvent;
+use App\Models\EmployeeEducation;
+use App\Models\EmployeePositionHistory;
+use App\Models\EmployeeRankHistory;
+use App\Models\User;
+use App\Services\CareerTimelineService;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
+use Tests\TestCase;
+
+class CareerTimelineTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
+
+    private function employee(array $override = []): Employee
+    {
+        return Employee::factory()->create($override + [
+            'nip' => '197002131995011001', 'full_name' => 'Pegawai Timeline',
+            'employment_type' => 'PNS', 'cpns_tmt' => '1995-01-01', 'pns_tmt' => '1996-01-01',
+        ]);
+    }
+
+    private function events(Employee $employee)
+    {
+        return EmployeeCareerEvent::where('employee_id', $employee->id);
+    }
+
+    public function test_cpns_and_pns_events_are_created_from_master_data(): void
+    {
+        $employee = $this->employee();
+
+        $this->assertSame(2, $this->events($employee)->count());
+
+        $cpns = $this->events($employee)->where('category', 'cpns')->firstOrFail();
+        $this->assertSame('Pengangkatan sebagai CPNS', $cpns->title);
+        $this->assertSame('1995-01-01', $cpns->event_date->toDateString());
+        $this->assertSame('system', $cpns->origin);
+
+        $pns = $this->events($employee)->where('category', 'pns')->firstOrFail();
+        $this->assertSame('Pengangkatan sebagai PNS', $pns->title);
+        $this->assertSame('1996-01-01', $pns->event_date->toDateString());
+    }
+
+    public function test_pppk_gets_pppk_title_and_no_pns_event(): void
+    {
+        $employee = $this->employee(['employment_type' => 'PPPK', 'pns_tmt' => null]);
+
+        $this->assertSame(1, $this->events($employee)->count());
+        $this->assertSame('Pengangkatan sebagai PPPK', $this->events($employee)->first()->title);
+    }
+
+    public function test_changing_master_dates_updates_event_without_duplicates(): void
+    {
+        $employee = $this->employee();
+
+        $employee->update(['cpns_tmt' => '1995-03-01']);
+        $employee->update(['full_name' => 'Nama Baru']);
+
+        $this->assertSame(2, $this->events($employee)->count());
+        $this->assertSame('1995-03-01', $this->events($employee)->where('category', 'cpns')->first()->event_date->toDateString());
+    }
+
+    public function test_rank_history_creates_one_linked_event_and_updates_it(): void
+    {
+        $employee = $this->employee();
+        $history = EmployeeRankHistory::factory()->create([
+            'employee_id' => $employee->id, 'rank_name' => 'Penata', 'grade' => 'III/c',
+            'effective_tmt' => '2019-04-01', 'origin' => 'awal',
+        ]);
+
+        $event = EmployeeCareerEvent::where('rank_history_id', $history->id)->firstOrFail();
+        $this->assertSame('pangkat', $event->category);
+        $this->assertSame('2019-04-01', $event->event_date->toDateString());
+        $this->assertSame('Pangkat/golongan Penata (III/c)', $event->title);
+
+        $history->update(['rank_name' => 'Penata Tingkat I', 'grade' => 'III/d']);
+
+        $this->assertSame(1, EmployeeCareerEvent::where('rank_history_id', $history->id)->count());
+        $this->assertSame('Pangkat/golongan Penata Tingkat I (III/d)', $event->fresh()->title);
+    }
+
+    public function test_promotion_and_correction_titles(): void
+    {
+        $employee = $this->employee();
+        $promotion = EmployeeRankHistory::factory()->create([
+            'employee_id' => $employee->id, 'rank_name' => 'Penata Tingkat I', 'grade' => 'III/d',
+            'effective_tmt' => '2023-04-01', 'origin' => 'kenaikan_pangkat',
+        ]);
+        $correction = EmployeeRankHistory::factory()->create([
+            'employee_id' => $employee->id, 'rank_name' => null, 'grade' => 'IX',
+            'effective_tmt' => '2024-04-01', 'origin' => 'koreksi',
+        ]);
+
+        $this->assertSame('Kenaikan pangkat menjadi Penata Tingkat I (III/d)',
+            EmployeeCareerEvent::where('rank_history_id', $promotion->id)->first()->title);
+        $this->assertSame('Koreksi pangkat menjadi (IX)',
+            EmployeeCareerEvent::where('rank_history_id', $correction->id)->first()->title);
+    }
+
+    public function test_position_history_event_category_depends_on_origin(): void
+    {
+        $employee = $this->employee();
+        $moved = EmployeePositionHistory::create([
+            'employee_id' => $employee->id, 'position_name' => 'Arsiparis Ahli Muda',
+            'effective_tmt' => '2018-01-01', 'origin' => 'impor',
+        ]);
+        $promoted = EmployeePositionHistory::create([
+            'employee_id' => $employee->id, 'position_name' => 'Arsiparis Ahli Madya',
+            'effective_tmt' => '2022-01-01', 'origin' => 'kenaikan_jabatan',
+        ]);
+
+        $a = EmployeeCareerEvent::where('position_history_id', $moved->id)->first();
+        $this->assertSame('perpindahan_jabatan', $a->category);
+        $this->assertSame('Menjabat sebagai Arsiparis Ahli Muda', $a->title);
+
+        $b = EmployeeCareerEvent::where('position_history_id', $promoted->id)->first();
+        $this->assertSame('jabatan_fungsional', $b->category);
+        $this->assertSame('Kenaikan jabatan menjadi Arsiparis Ahli Madya', $b->title);
+    }
+
+    public function test_education_event_uses_year_only_and_needs_a_year(): void
+    {
+        $employee = $this->employee();
+        $withYear = EmployeeEducation::create([
+            'employee_id' => $employee->id, 'level' => 'S2', 'study_program' => 'Agribisnis', 'graduation_year' => 2005,
+        ]);
+        $withoutYear = EmployeeEducation::create(['employee_id' => $employee->id, 'level' => 'S1', 'study_program' => 'Agronomi']);
+
+        $event = EmployeeCareerEvent::where('education_id', $withYear->id)->firstOrFail();
+        $this->assertSame('pendidikan', $event->category);
+        $this->assertSame('year', $event->date_precision);
+        $this->assertSame('2005', $event->displayDate());
+        $this->assertSame('Lulus S2 Agribisnis', $event->title);
+
+        $this->assertSame(0, EmployeeCareerEvent::where('education_id', $withoutYear->id)->count());
+    }
+
+    public function test_same_source_cannot_appear_twice(): void
+    {
+        $employee = $this->employee();
+        $history = EmployeeRankHistory::factory()->create(['employee_id' => $employee->id, 'effective_tmt' => '2019-04-01']);
+
+        $this->expectException(QueryException::class);
+        EmployeeCareerEvent::create([
+            'employee_id' => $employee->id, 'category' => 'pangkat', 'event_date' => '2019-04-01',
+            'title' => 'Duplikat', 'rank_history_id' => $history->id,
+        ]);
+    }
+
+    public function test_rebuild_command_restores_events_and_keeps_manual_ones(): void
+    {
+        $employee = $this->employee();
+        EmployeeRankHistory::factory()->create(['employee_id' => $employee->id, 'effective_tmt' => '2019-04-01']);
+        EmployeePositionHistory::create(['employee_id' => $employee->id, 'position_name' => 'Pranata', 'effective_tmt' => '2018-01-01']);
+        EmployeeEducation::create(['employee_id' => $employee->id, 'level' => 'S1', 'graduation_year' => 2014]);
+        EmployeeCareerEvent::create([
+            'employee_id' => $employee->id, 'category' => 'mutasi', 'event_date' => '2021-02-01',
+            'title' => 'Mutasi ke Jurusan X', 'origin' => 'manual',
+        ]);
+
+        $before = $this->events($employee)->count();
+        $this->assertSame(6, $before); // cpns, pns, pangkat, jabatan, pendidikan, mutasi manual
+
+        EmployeeCareerEvent::where('origin', 'system')->delete();
+        $this->assertSame(1, $this->events($employee)->count());
+
+        Artisan::call('timeline:rebuild');
+        $this->assertSame($before, $this->events($employee)->count());
+
+        Artisan::call('timeline:rebuild');
+        $this->assertSame($before, $this->events($employee)->count());
+        $this->assertTrue($this->events($employee)->where('origin', 'manual')->where('title', 'Mutasi ke Jurusan X')->exists());
+    }
+
+    public function test_service_filters_and_ordering(): void
+    {
+        $employee = $this->employee();
+        EmployeeRankHistory::factory()->create(['employee_id' => $employee->id, 'effective_tmt' => '2019-04-01', 'origin' => 'awal']);
+        EmployeeRankHistory::factory()->create(['employee_id' => $employee->id, 'effective_tmt' => '2023-04-01', 'origin' => 'kenaikan_pangkat']);
+        EmployeePositionHistory::create(['employee_id' => $employee->id, 'position_name' => 'Pranata', 'effective_tmt' => '2020-12-14']);
+
+        $service = app(CareerTimelineService::class);
+
+        $this->assertCount(5, $service->forEmployee($employee));
+        $this->assertCount(2, $service->forEmployee($employee, ['category' => 'pangkat']));
+        $this->assertCount(1, $service->forEmployee($employee, ['year' => 2023]));
+        $this->assertSame('cpns', $service->forEmployee($employee, ['order' => 'asc'])->first()->category);
+        $this->assertSame('pangkat', $service->forEmployee($employee, ['order' => 'desc'])->first()->category);
+        $this->assertSame([2023, 2020, 2019, 1996, 1995], $service->availableYears($employee)->all());
+    }
+
+    public function test_manual_form_creates_timeline_events(): void
+    {
+        $this->post('/pegawai', [
+            'nip' => '199001012015011001', 'full_name' => 'Pegawai Manual',
+            'cpns_tmt' => '2015-01-01', 'pns_tmt' => '2016-03-01',
+            'rank_name' => 'Penata Muda', 'grade' => 'III/a', 'rank_tmt' => '2016-03-01',
+        ])->assertSessionHasNoErrors();
+
+        $employee = Employee::where('nip', '199001012015011001')->firstOrFail();
+        $categories = $this->events($employee)->pluck('category')->sort()->values()->all();
+
+        $this->assertSame(['cpns', 'pangkat', 'pns'], $categories);
+    }
+
+    public function test_timeline_page_shows_events_newest_first_and_can_reverse(): void
+    {
+        $employee = $this->employee();
+        EmployeeRankHistory::factory()->create([
+            'employee_id' => $employee->id, 'rank_name' => 'Penata Tingkat I', 'grade' => 'III/d',
+            'effective_tmt' => '2023-04-01', 'origin' => 'kenaikan_pangkat',
+        ]);
+
+        $this->get(route('employees.timeline', $employee))
+            ->assertOk()
+            ->assertSeeInOrder(['Kenaikan pangkat menjadi', 'Pengangkatan sebagai PNS', 'Pengangkatan sebagai CPNS'])
+            ->assertSee('Asal data')
+            ->assertSee('Lihat data asal');
+
+        $this->get(route('employees.timeline', ['employee' => $employee, 'order' => 'asc']))
+            ->assertSeeInOrder(['Pengangkatan sebagai CPNS', 'Pengangkatan sebagai PNS', 'Kenaikan pangkat menjadi']);
+    }
+
+    public function test_timeline_page_filters_by_category_and_year(): void
+    {
+        $employee = $this->employee();
+        EmployeeEducation::create(['employee_id' => $employee->id, 'level' => 'S1', 'study_program' => 'Agronomi', 'graduation_year' => 1994]);
+
+        $this->get(route('employees.timeline', ['employee' => $employee, 'category' => 'pendidikan']))
+            ->assertSee('Lulus S1 Agronomi')
+            ->assertDontSee('Pengangkatan sebagai CPNS');
+
+        $this->get(route('employees.timeline', ['employee' => $employee, 'year' => 1996]))
+            ->assertSee('Pengangkatan sebagai PNS')
+            ->assertDontSee('Lulus S1 Agronomi');
+
+        $this->get(route('employees.timeline', ['employee' => $employee, 'year' => 2001]))
+            ->assertSee('Tidak ada peristiwa untuk filter ini');
+    }
+
+    public function test_invalid_filters_are_rejected(): void
+    {
+        $employee = $this->employee();
+
+        $this->get(route('employees.timeline', ['employee' => $employee, 'category' => 'ngawur']))->assertSessionHasErrors('category');
+        $this->get(route('employees.timeline', ['employee' => $employee, 'order' => 'sideways']))->assertSessionHasErrors('order');
+        $this->get(route('employees.timeline', ['employee' => $employee, 'year' => 'abc']))->assertSessionHasErrors('year');
+    }
+
+    public function test_empty_state_for_employee_without_events(): void
+    {
+        $employee = Employee::create(['nip' => '199001012015011009', 'full_name' => 'Tanpa Data']);
+
+        $this->get(route('employees.timeline', $employee))->assertOk()->assertSee('Belum ada peristiwa');
+    }
+
+    public function test_guest_and_unknown_employee(): void
+    {
+        $employee = $this->employee();
+
+        $this->get('/pegawai/99999/timeline')->assertNotFound();
+
+        Auth::logout();
+        $this->get(route('employees.timeline', $employee))->assertRedirect('/login');
+    }
+
+    public function test_profile_links_to_timeline_and_opens_history_tab_from_query(): void
+    {
+        $employee = $this->employee();
+
+        $this->get(route('employees.show', $employee))->assertSee(route('employees.timeline', $employee), false);
+        $this->get(route('employees.show', ['employee' => $employee, 'tab' => 'riwayat']))
+            ->assertSee("tab: 'riwayat'", false);
+    }
+}
+
+
+===== .\tests\Feature\EmployeeDocumentTest.php =====
+
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Employee;
+use App\Models\EmployeeDocument;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+
+class EmployeeDocumentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function payload(array $override = []): array
+    {
+        return array_merge([
+            'category' => 'sk_pangkat',
+            'title' => 'SK Pangkat III/a',
+            'document_number' => '123/SK/2019',
+            'document_date' => '2019-03-01',
+            'file' => UploadedFile::fake()->create('sk-pangkat.pdf', 200, 'application/pdf'),
+        ], $override);
+    }
+
+    private function upload(Employee $e, array $override = []): EmployeeDocument
+    {
+        $response = $this->actingAs(User::factory()->create())
+            ->post(route('employees.documents.store', $e), $this->payload($override));
+
+        $response->assertRedirect(route('employees.documents.index', $e));
+        $response->assertSessionHasNoErrors();
+
+        return EmployeeDocument::where('employee_id', $e->id)->latest('id')->firstOrFail();
+    }
+
+    private string $storageRoot;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Folder sementara di luar proyek, supaya tidak terkena izin storage\framework\testing.
+        $this->storageRoot = sys_get_temp_dir().DIRECTORY_SEPARATOR.'si-career-test-'.uniqid();
+        mkdir($this->storageRoot, 0777, true);
+
+        config(['filesystems.disks.local.root' => $this->storageRoot]);
+        Storage::forgetDisk('local');
+    }
+
+    protected function tearDown(): void
+    {
+        Storage::forgetDisk('local');
+        \Illuminate\Support\Facades\File::deleteDirectory($this->storageRoot);
+
+        parent::tearDown();
+    }
+
+    public function test_guest_cannot_open_or_upload_documents(): void
+    {
+        $e = Employee::factory()->create();
+
+        $this->get(route('employees.documents.index', $e))->assertRedirect(route('login'));
+        $this->post(route('employees.documents.store', $e), $this->payload())->assertRedirect(route('login'));
+    }
+
+    public function test_upload_valid_pdf_is_stored_privately_with_random_name(): void
+    {
+        $e = Employee::factory()->create();
+        $doc = $this->upload($e);
+
+        $this->assertTrue(Storage::disk('local')->exists($doc->stored_path));
+        $this->assertSame('sk-pangkat.pdf', $doc->original_name);
+        $this->assertStringNotContainsString('sk-pangkat', $doc->stored_path);
+        $this->assertSame('sk_pangkat', $doc->category);
+    }
+
+    public function test_invalid_extension_is_rejected(): void
+    {
+        $e = Employee::factory()->create();
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('employees.documents.store', $e), $this->payload([
+                'file' => UploadedFile::fake()->create('virus.exe', 10, 'application/x-msdownload'),
+            ]))
+            ->assertSessionHasErrors('file');
+
+        $this->assertSame(0, EmployeeDocument::count());
+    }
+
+    public function test_file_over_10mb_is_rejected(): void
+    {
+        $e = Employee::factory()->create();
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('employees.documents.store', $e), $this->payload([
+                'file' => UploadedFile::fake()->create('besar.pdf', 11000, 'application/pdf'),
+            ]))
+            ->assertSessionHasErrors('file');
+    }
+
+    public function test_missing_category_and_title_are_rejected(): void
+    {
+        $e = Employee::factory()->create();
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('employees.documents.store', $e), $this->payload(['category' => '', 'title' => '']))
+            ->assertSessionHasErrors(['category', 'title']);
+    }
+
+    public function test_download_returns_original_filename(): void
+    {
+        $e = Employee::factory()->create();
+        $doc = $this->upload($e);
+
+        $this->get(route('employees.documents.download', [$e, $doc]))
+            ->assertOk()
+            ->assertDownload('sk-pangkat.pdf');
+    }
+
+    public function test_guest_cannot_download(): void
+    {
+        $e = Employee::factory()->create();
+        $doc = EmployeeDocument::forceCreate([
+            'employee_id' => $e->id,
+            'category' => 'sk_pangkat',
+            'title' => 'SK',
+            'original_name' => 'sk.pdf',
+            'stored_path' => 'employee-documents/'.$e->id.'/dummy.pdf',
+            'mime' => 'application/pdf',
+            'size' => 1024,
+        ]);
+
+        $this->get(route('employees.documents.download', [$e, $doc]))
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_document_of_another_employee_returns_404(): void
+    {
+        $a = Employee::factory()->create();
+        $b = Employee::factory()->create();
+        $doc = $this->upload($a);
+
+        $this->get(route('employees.documents.download', [$b, $doc]))->assertNotFound();
+        $this->get(route('employees.documents.preview', [$b, $doc]))->assertNotFound();
+    }
+
+    public function test_docx_cannot_be_previewed_but_can_be_downloaded(): void
+    {
+        $e = Employee::factory()->create();
+        $doc = $this->upload($e, [
+            'file' => UploadedFile::fake()->create('surat.docx', 50,
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+        ]);
+
+        $this->get(route('employees.documents.preview', [$e, $doc]))->assertNotFound();
+        $this->get(route('employees.documents.download', [$e, $doc]))->assertOk();
+    }
+
+    public function test_replace_keeps_old_row_and_old_file_as_history(): void
+    {
+        $e = Employee::factory()->create();
+        $old = $this->upload($e);
+
+        $this->post(route('employees.documents.replace', [$e, $old]), [
+            'file' => UploadedFile::fake()->create('sk-revisi.pdf', 120, 'application/pdf'),
+        ])->assertSessionHasNoErrors();
+
+        $old->refresh();
+        $new = EmployeeDocument::findOrFail($old->replaced_by_id);
+
+        $this->assertNotNull($old->replaced_at);
+        $this->assertSame($old->title, $new->title);
+        $this->assertSame($old->category, $new->category);
+        $this->assertTrue(Storage::disk('local')->exists($old->stored_path));
+        $this->assertTrue(Storage::disk('local')->exists($new->stored_path));
+        $this->assertSame(2, EmployeeDocument::where('employee_id', $e->id)->count());
+    }
+
+    public function test_already_replaced_document_cannot_be_replaced_again(): void
+    {
+        $e = Employee::factory()->create();
+        $old = $this->upload($e);
+
+        $file = fn () => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf');
+        $this->post(route('employees.documents.replace', [$e, $old]), ['file' => $file()]);
+        $this->post(route('employees.documents.replace', [$e, $old->fresh()]), ['file' => $file()])->assertStatus(409);
+    }
+
+    public function test_documents_page_lists_active_and_history(): void
+    {
+        $e = Employee::factory()->create();
+        $old = $this->upload($e);
+        $this->post(route('employees.documents.replace', [$e, $old]), [
+            'file' => UploadedFile::fake()->create('baru.pdf', 10, 'application/pdf'),
+        ]);
+
+        $this->get(route('employees.documents.index', $e))
+            ->assertOk()
+            ->assertSee('baru.pdf')
+            ->assertSee('Riwayat file yang sudah diganti');
+    }
+}
+
+
+===== .\tests\Feature\KgbDraftDocumentTest.php =====
+
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\KgbStatus;
+use App\Models\DocumentTemplate;
+use App\Models\Employee;
+use App\Models\EmployeeRankHistory;
+use App\Models\GeneratedDocument;
+use App\Models\KgbRecord;
+use App\Models\User;
+use App\Services\DocumentGenerationService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\PhpWord;
+use Tests\TestCase;
+
+class KgbDraftDocumentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $storageRoot;
+
+    /** @var list<string> */
+    private array $files = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (! class_exists(PhpWord::class)) {
+            $this->markTestSkipped('PHPWord belum terpasang (composer require phpoffice/phpword).');
+        }
+
+        $this->storageRoot = sys_get_temp_dir().DIRECTORY_SEPARATOR.'si-career-draft-'.uniqid();
+        mkdir($this->storageRoot, 0777, true);
+        config(['filesystems.disks.local.root' => $this->storageRoot]);
+        Storage::forgetDisk('local');
+    }
+
+    protected function tearDown(): void
+    {
+        Storage::forgetDisk('local');
+        if (isset($this->storageRoot)) {
+            File::deleteDirectory($this->storageRoot);
+        }
+        foreach ($this->files as $f) {
+            @unlink($f);
+        }
+
+        parent::tearDown();
+    }
+
+    private function docx(array $lines, string $ext = 'docx'): string
+    {
+        $word = new PhpWord;
+        $section = $word->addSection();
+        foreach ($lines as $line) {
+            $section->addText($line);
+        }
+        $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'tpl-uji-'.uniqid().'.'.$ext;
+        IOFactory::createWriter($word, 'Word2007')->save($path);
+        $this->files[] = $path;
+
+        return $path;
+    }
+
+    private function template(array $lines = null, string $name = 'Draft Uji'): DocumentTemplate
+    {
+        $lines ??= ['Nama: ${nama_pegawai}', 'Golongan: ${golongan}', 'TMT: ${tmt_kgb_panjang}', 'Gaji: ${gaji_baru}', 'Lain: ${tidak_dikenal}'];
+
+        return app(DocumentGenerationService::class)->registerTemplate($this->docx($lines), $name);
+    }
+
+    private function emp(array $override = []): Employee
+    {
+        $e = Employee::factory()->create(array_merge(
+            ['employment_type' => 'PNS', 'employment_status' => 'aktif', 'pns_tmt' => '2018-03-01', 'full_name' => 'Pegawai Uji'], $override
+        ));
+        $e->rankHistories()->get()->each->delete();
+        EmployeeRankHistory::forceCreate([
+            'employee_id' => $e->id, 'rank_name' => 'Penata Muda', 'grade' => 'III/a',
+            'effective_tmt' => '2018-03-01', 'origin' => 'awal',
+        ]);
+
+        return $e;
+    }
+
+    private function rec(Employee $e, array $override = []): KgbRecord
+    {
+        return KgbRecord::create(array_merge([
+            'employee_id' => $e->id, 'basis_type' => 'manual', 'cycle_years' => 2,
+            'planned_tmt' => '2027-03-01', 'status' => KgbStatus::Upcoming->value,
+        ], $override));
+    }
+
+    private function text(GeneratedDocument $g): string
+    {
+        $zip = new \ZipArchive;
+        $zip->open(Storage::disk('local')->path($g->stored_path));
+        $xml = (string) $zip->getFromName('word/document.xml');
+        $zip->close();
+
+        return $xml;
+    }
+
+    public function test_template_is_registered_privately_and_versions_replace_active_one(): void
+    {
+        $v1 = $this->template();
+        $v2 = $this->template();
+
+        $this->assertSame(1, $v1->version);
+        $this->assertSame(2, $v2->version);
+        $this->assertFalse($v1->fresh()->is_active);
+        $this->assertTrue($v2->fresh()->is_active);
+        $this->assertTrue(Storage::disk('local')->exists($v1->stored_path)); // versi lama tidak dihapus
+        $this->assertStringNotContainsString('tpl-uji', $v2->stored_path);
+        $this->assertContains('nama_pegawai', $v2->placeholders);
+    }
+
+    public function test_non_docx_and_corrupt_templates_are_rejected(): void
+    {
+        $svc = app(DocumentGenerationService::class);
+
+        $txt = sys_get_temp_dir().DIRECTORY_SEPARATOR.'x-'.uniqid().'.txt';
+        file_put_contents($txt, 'halo');
+        $this->files[] = $txt;
+
+        $bad = sys_get_temp_dir().DIRECTORY_SEPARATOR.'rusak-'.uniqid().'.docx';
+        file_put_contents($bad, 'bukan word');
+        $this->files[] = $bad;
+
+        foreach ([$txt, $bad] as $path) {
+            try {
+                $svc->registerTemplate($path, 'Uji');
+                $this->fail('Seharusnya ditolak: '.$path);
+            } catch (\InvalidArgumentException) {
+            }
+        }
+
+        $this->assertSame(0, DocumentTemplate::count());
+    }
+
+    public function test_preview_classifies_used_unknown_and_missing_placeholders(): void
+    {
+        $e = $this->emp();
+        $r = $this->rec($e);
+        $template = $this->template();
+
+        $p = app(DocumentGenerationService::class)->preview($r, $template);
+
+        $this->assertEqualsCanonicalizing(['nama_pegawai', 'golongan', 'tmt_kgb_panjang', 'gaji_baru'], $p['used']);
+        $this->assertSame(['tidak_dikenal'], $p['unknown']);
+        $this->assertSame(['gaji_baru'], $p['missing']); // snapshot gaji belum ada: tidak ditebak
+        $this->assertSame('Pegawai Uji', $p['values']['nama_pegawai']);
+        $this->assertSame('1 Maret 2027', $p['values']['tmt_kgb_panjang']);
+    }
+
+    public function test_rank_comes_from_the_date_of_the_kgb_not_the_current_rank(): void
+    {
+        $e = $this->emp();
+        EmployeeRankHistory::forceCreate([
+            'employee_id' => $e->id, 'rank_name' => 'Penata Muda Tk. I', 'grade' => 'III/b',
+            'effective_tmt' => '2029-04-01', 'origin' => 'kenaikan_pangkat',
+        ]);
+        $r = $this->rec($e);
+
+        $p = app(DocumentGenerationService::class)->preview($r, $this->template());
+
+        $this->assertSame('III/a', $p['values']['golongan']);
+    }
+
+    public function test_salary_is_formatted_when_snapshot_exists_and_missing_otherwise(): void
+    {
+        $e = $this->emp();
+        $r = $this->rec($e, ['old_salary' => '2500000', 'new_salary' => '2785700', 'service_years_used' => 4, 'service_months_used' => 2]);
+
+        $p = app(DocumentGenerationService::class)->preview($r, $this->template(['${gaji_lama} ${gaji_baru} ${masa_kerja_tahun} ${masa_kerja_bulan}']));
+
+        $this->assertSame('2.500.000', $p['values']['gaji_lama']);
+        $this->assertSame('2.785.700', $p['values']['gaji_baru']);
+        $this->assertSame('4', $p['values']['masa_kerja_tahun']);
+        $this->assertSame([], $p['missing']);
+    }
+
+    public function test_generate_fills_values_keeps_unknown_and_stores_privately(): void
+    {
+        $e = $this->emp();
+        $r = $this->rec($e);
+        $template = $this->template();
+        $templateBefore = md5_file(Storage::disk('local')->path($template->stored_path));
+
+        $g = app(DocumentGenerationService::class)->generate($r, $template);
+
+        $xml = $this->text($g);
+        $this->assertStringContainsString('Pegawai Uji', $xml);
+        $this->assertStringContainsString('III/a', $xml);
+        $this->assertStringContainsString('1 Maret 2027', $xml);
+        $this->assertStringContainsString('${tidak_dikenal}', $xml); // dibiarkan agar terlihat
+        $this->assertStringNotContainsString('${nama_pegawai}', $xml);
+        $this->assertStringNotContainsString('Pegawai-Uji', $g->stored_path);
+        $this->assertSame($templateBefore, md5_file(Storage::disk('local')->path($template->stored_path))); // template utuh
+        $this->assertSame('Pegawai Uji', $g->values['nama_pegawai']);
+        $this->assertSame(['gaji_baru'], $g->missing);
+    }
+
+    public function test_special_characters_are_escaped(): void
+    {
+        $e = $this->emp(['full_name' => 'A & B <C>']);
+        $r = $this->rec($e);
+
+        $g = app(DocumentGenerationService::class)->generate($r, $this->template());
+
+        $this->assertStringContainsString('A &amp; B &lt;C&gt;', $this->text($g));
+    }
+
+    public function test_generating_twice_keeps_both_files_as_history(): void
+    {
+        $r = $this->rec($this->emp());
+        $template = $this->template();
+        $svc = app(DocumentGenerationService::class);
+
+        $a = $svc->generate($r, $template);
+        $b = $svc->generate($r, $template);
+
+        $this->assertNotSame($a->stored_path, $b->stored_path);
+        $this->assertTrue(Storage::disk('local')->exists($a->stored_path));
+        $this->assertTrue(Storage::disk('local')->exists($b->stored_path));
+        $this->assertSame(2, GeneratedDocument::count());
+        $this->assertCount(2, $r->generatedDocuments);
+    }
+
+    public function test_generate_moves_early_status_to_draft_and_never_goes_backwards(): void
+    {
+        $e = $this->emp();
+        $early = $this->rec($e);
+        $later = $this->rec($e, ['planned_tmt' => '2029-03-01', 'status' => KgbStatus::DalamProses->value]);
+        $template = $this->template();
+        $svc = app(DocumentGenerationService::class);
+
+        $svc->generate($early, $template);
+        $svc->generate($later, $template);
+
+        $this->assertSame(KgbStatus::DraftDibuat, $early->fresh()->status);
+        $this->assertSame('draft_dibuat', $early->statusHistories()->get()->last()->to_status);
+        $this->assertSame(KgbStatus::DalamProses, $later->fresh()->status);
+    }
+
+    public function test_generate_saves_rank_snapshot_but_not_invented_salary(): void
+    {
+        $r = $this->rec($this->emp());
+
+        app(DocumentGenerationService::class)->generate($r, $this->template());
+
+        $r->refresh();
+        $this->assertSame('III/a', $r->grade_used);
+        $this->assertNull($r->new_salary);
+        $this->assertNull($r->service_years_used);
+    }
+
+    public function test_inactive_template_and_cancelled_record_are_refused(): void
+    {
+        $r = $this->rec($this->emp());
+        $old = $this->template();
+        $this->template(); // versi baru menonaktifkan yang lama
+        $svc = app(DocumentGenerationService::class);
+
+        try {
+            $svc->generate($r, $old->fresh());
+            $this->fail('Template tidak aktif seharusnya ditolak.');
+        } catch (\Illuminate\Validation\ValidationException) {
+        }
+
+        $cancelled = $this->rec($this->emp(), ['status' => KgbStatus::Dibatalkan->value]);
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $svc->generate($cancelled, DocumentTemplate::where('is_active', true)->first());
+    }
+
+    public function test_guest_cannot_use_draft_pages(): void
+    {
+        $e = $this->emp();
+        $r = $this->rec($e);
+
+        $this->get(route('employees.kgb.draft', [$e, $r]))->assertRedirect(route('login'));
+        $this->post(route('employees.kgb.draft.generate', [$e, $r]), [])->assertRedirect(route('login'));
+    }
+
+    public function test_draft_page_shows_empty_state_then_preview_and_warnings(): void
+    {
+        $e = $this->emp();
+        $r = $this->rec($e);
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('employees.kgb.draft', [$e, $r]))->assertOk()->assertSee('Belum ada template');
+
+        $this->template();
+        $this->get(route('employees.kgb.draft', [$e, $r]))
+            ->assertOk()
+            ->assertSee('Pratinjau nilai')
+            ->assertSee('Pegawai Uji')
+            ->assertSee('tidak_dikenal')
+            ->assertSee('belum ditandai terverifikasi')
+            ->assertSee('Buat draft DOCX');
+    }
+
+    public function test_generate_and_download_through_the_web(): void
+    {
+        $e = $this->emp();
+        $r = $this->rec($e);
+        $template = $this->template();
+        $this->actingAs(User::factory()->create());
+
+        $this->post(route('employees.kgb.draft.generate', [$e, $r]), ['template_id' => $template->id])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $g = GeneratedDocument::firstOrFail();
+        $this->get(route('employees.kgb.draft.download', [$e, $r, $g]))->assertOk()->assertDownload();
+        $this->get(route('employees.kgb.draft', [$e, $r]))->assertSee('Unduh');
+    }
+
+    public function test_generate_requires_a_template_and_rejects_unknown_id(): void
+    {
+        $e = $this->emp();
+        $r = $this->rec($e);
+        $this->actingAs(User::factory()->create());
+
+        $this->post(route('employees.kgb.draft.generate', [$e, $r]), [])->assertSessionHasErrors('template_id');
+        $this->post(route('employees.kgb.draft.generate', [$e, $r]), ['template_id' => 9999])->assertSessionHasErrors('template_id');
+        $this->assertSame(0, GeneratedDocument::count());
+    }
+
+    public function test_other_employees_records_and_documents_are_not_reachable(): void
+    {
+        $a = $this->emp();
+        $b = $this->emp();
+        $r = $this->rec($a);
+        $template = $this->template();
+        $g = app(DocumentGenerationService::class)->generate($r, $template);
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('employees.kgb.draft', [$b, $r]))->assertNotFound();
+        $this->get(route('employees.kgb.draft.download', [$b, $r, $g]))->assertNotFound();
+    }
+
+    public function test_cancelled_record_has_no_draft_page(): void
+    {
+        $e = $this->emp();
+        $r = $this->rec($e, ['status' => KgbStatus::Dibatalkan->value]);
+
+        $this->actingAs(User::factory()->create())->get(route('employees.kgb.draft', [$e, $r]))->assertNotFound();
+    }
+
+    public function test_template_command_registers_and_reports_problems(): void
+    {
+        $path = $this->docx(['${nama_pegawai} ${nip} ${tidak_dikenal}']);
+
+        $this->artisan('kgb:template-add', ['file' => $path, '--name' => 'Draft Perintah'])->assertExitCode(0);
+        $this->assertSame(1, DocumentTemplate::where('name', 'Draft Perintah')->count());
+
+        $this->artisan('kgb:template-add', ['file' => '/tidak/ada.docx'])->assertExitCode(1);
+    }
+}
+
+
+===== .\tests\Feature\KgbRankResolverTest.php =====
+
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\KgbStatus;
+use App\Models\ApplicationSetting;
+use App\Models\Employee;
+use App\Models\EmployeeRankHistory;
+use App\Models\KgbRecord;
+use App\Services\KgbRankResolver;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class KgbRankResolverTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private KgbRankResolver $resolver;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->resolver = app(KgbRankResolver::class);
+    }
+
+    private function employee(): Employee
+    {
+        $e = Employee::factory()->create(['employment_type' => 'PNS', 'pns_tmt' => '2018-03-01']);
+        $e->rankHistories()->get()->each->delete(); // mulai tanpa riwayat
+
+        return $e;
+    }
+
+    private function history(Employee $e, string $grade, string $tmt, string $origin = 'kenaikan_pangkat'): EmployeeRankHistory
+    {
+        return EmployeeRankHistory::forceCreate([
+            'employee_id' => $e->id, 'rank_name' => 'Pangkat '.$grade, 'grade' => $grade,
+            'effective_tmt' => $tmt, 'origin' => $origin,
+        ]);
+    }
+
+    private function on(string $date): CarbonImmutable
+    {
+        return CarbonImmutable::parse($date);
+    }
+
+    public function test_uses_rank_in_force_on_effective_date_not_current_rank(): void
+    {
+        $e = $this->employee();
+        $this->history($e, 'III/a', '2018-03-01', 'awal');
+        $this->history($e, 'III/b', '2023-04-01');
+        $this->history($e, 'IV/a', '2027-10-01');
+        $e->update(['grade' => 'IV/a']); // pangkat terkini di data induk
+
+        $r = $this->resolver->resolve($e, $this->on('2026-03-01'));
+
+        $this->assertSame('III/b', $r->grade);
+        $this->assertSame('Pangkat III/b', $r->rankName);
+        $this->assertCount(1, $r->ignoredLater);
+        $this->assertSame('IV/a', $r->ignoredLater->first()->grade);
+        $this->assertFalse($r->changedInWindow());
+        $this->assertFalse($r->needsVerification);
+    }
+
+    public function test_rank_change_inside_window_is_flagged_but_rank_in_force_is_used(): void
+    {
+        $e = $this->employee();
+        $this->history($e, 'III/a', '2018-03-01', 'awal');
+        $this->history($e, 'III/b', '2025-04-01');
+
+        $r = $this->resolver->resolve($e, $this->on('2026-03-01'));
+
+        $this->assertSame('III/b', $r->grade);
+        $this->assertTrue($r->changedInWindow());
+        $this->assertSame('III/b', $r->changesInWindow->first()->grade);
+        $this->assertStringContainsString('Periksa golongan', implode(' ', $r->notes()));
+    }
+
+    public function test_rank_change_after_effective_date_is_not_used_and_not_flagged(): void
+    {
+        $e = $this->employee();
+        $this->history($e, 'III/a', '2018-03-01', 'awal');
+        $this->history($e, 'III/b', '2026-04-01');
+
+        $r = $this->resolver->resolve($e, $this->on('2026-03-01'));
+
+        $this->assertSame('III/a', $r->grade);
+        $this->assertFalse($r->changedInWindow());
+        $this->assertCount(1, $r->ignoredLater);
+    }
+
+    public function test_rank_change_on_the_same_day_applies_and_is_flagged(): void
+    {
+        $e = $this->employee();
+        $this->history($e, 'III/a', '2018-03-01', 'awal');
+        $this->history($e, 'III/b', '2026-03-01');
+
+        $r = $this->resolver->resolve($e, $this->on('2026-03-01'));
+
+        $this->assertSame('III/b', $r->grade);
+        $this->assertTrue($r->changedInWindow());
+    }
+
+    public function test_window_boundary_is_inclusive_and_older_changes_are_not_flagged(): void
+    {
+        $e = $this->employee();
+        $this->history($e, 'III/a', '2018-03-01', 'awal');
+        $this->history($e, 'III/b', '2024-03-01'); // tepat dua tahun sebelumnya
+
+        $this->assertTrue($this->resolver->resolve($e, $this->on('2026-03-01'))->changedInWindow());
+
+        $f = $this->employee();
+        $this->history($f, 'III/a', '2018-03-01', 'awal');
+        $this->history($f, 'III/b', '2024-02-29'); // sehari sebelum jendela
+
+        $r = $this->resolver->resolve($f, $this->on('2026-03-01'));
+        $this->assertFalse($r->changedInWindow());
+        $this->assertSame('III/b', $r->grade);
+    }
+
+    public function test_first_history_is_baseline_and_never_counts_as_a_change(): void
+    {
+        $e = $this->employee();
+        $this->history($e, 'III/a', '2025-06-01', 'awal');
+
+        $r = $this->resolver->resolve($e, $this->on('2026-03-01'));
+
+        $this->assertSame('III/a', $r->grade);
+        $this->assertFalse($r->changedInWindow());
+    }
+
+    public function test_employee_without_rank_history_needs_manual_verification(): void
+    {
+        $e = $this->employee();
+        $e->update(['grade' => 'III/c']); // data induk tidak dipakai sebagai pengganti
+
+        $r = $this->resolver->resolve($e, $this->on('2026-03-01'));
+
+        $this->assertTrue($r->needsVerification);
+        $this->assertNull($r->grade);
+        $this->assertStringContainsString('Belum ada riwayat pangkat', $r->reason);
+    }
+
+    public function test_effective_date_before_earliest_history_needs_manual_verification(): void
+    {
+        $e = $this->employee();
+        $this->history($e, 'III/a', '2020-03-01', 'awal');
+
+        $r = $this->resolver->resolve($e, $this->on('2019-03-01'));
+
+        $this->assertTrue($r->needsVerification);
+        $this->assertNull($r->grade);
+        $this->assertStringContainsString('lebih baru dari tanggal efektif', $r->reason);
+    }
+
+    public function test_later_entry_wins_when_two_histories_share_the_same_tmt(): void
+    {
+        $e = $this->employee();
+        $this->history($e, 'III/a', '2018-03-01', 'awal');
+        $this->history($e, 'III/b', '2023-04-01');
+        $this->history($e, 'III/c', '2023-04-01', 'koreksi');
+
+        $this->assertSame('III/c', $this->resolver->resolve($e, $this->on('2026-03-01'))->grade);
+    }
+
+    public function test_window_is_configurable_and_invalid_value_falls_back(): void
+    {
+        $e = $this->employee();
+        $this->history($e, 'III/a', '2018-03-01', 'awal');
+        $this->history($e, 'III/b', '2023-09-01'); // 2,5 tahun sebelum 2026-03-01
+
+        $this->assertSame(2, $this->resolver->windowYears());
+        $this->assertFalse($this->resolver->resolve($e, $this->on('2026-03-01'))->changedInWindow());
+
+        ApplicationSetting::setValue('kgb.rank_window_years', 3);
+        $this->assertSame(3, $this->resolver->windowYears());
+        $this->assertTrue($this->resolver->resolve($e, $this->on('2026-03-01'))->changedInWindow());
+
+        ApplicationSetting::setValue('kgb.rank_window_years', 0);
+        $this->assertSame(2, $this->resolver->windowYears());
+    }
+
+    private function record(Employee $e, array $override = []): KgbRecord
+    {
+        return KgbRecord::create(array_merge([
+            'employee_id' => $e->id, 'basis_type' => 'kgb_sebelumnya', 'cycle_years' => 2,
+            'planned_tmt' => '2026-03-01', 'status' => KgbStatus::Upcoming->value,
+        ], $override));
+    }
+
+    public function test_snapshot_is_written_to_the_kgb_record(): void
+    {
+        $e = $this->employee();
+        $this->history($e, 'III/a', '2018-03-01', 'awal');
+        $this->history($e, 'III/b', '2025-04-01');
+        $r = $this->record($e);
+
+        $resolution = $this->resolver->applySnapshot($r);
+
+        $r->refresh();
+        $this->assertSame('III/b', $r->grade_used);
+        $this->assertSame('Pangkat III/b', $r->rank_name_used);
+        $this->assertTrue($resolution->changedInWindow());
+        $this->assertNull($r->service_years_used); // masa kerja belum dihitung (menunggu aturan)
+        $this->assertNull($r->old_salary);
+    }
+
+    public function test_snapshot_uses_effective_tmt_when_present(): void
+    {
+        $e = $this->employee();
+        $this->history($e, 'III/a', '2018-03-01', 'awal');
+        $this->history($e, 'III/c', '2026-04-01');
+        $r = $this->record($e, ['planned_tmt' => '2026-03-01', 'effective_tmt' => '2026-05-01']);
+
+        $this->resolver->applySnapshot($r);
+
+        $this->assertSame('III/c', $r->fresh()->grade_used);
+    }
+
+    public function test_finished_kgb_snapshot_is_never_overwritten(): void
+    {
+        $e = $this->employee();
+        $this->history($e, 'III/a', '2018-03-01', 'awal');
+        $this->history($e, 'III/b', '2025-04-01');
+        $r = $this->record($e, [
+            'status' => KgbStatus::Selesai->value, 'effective_tmt' => '2026-03-01',
+            'rank_name_used' => 'Pangkat Lama', 'grade_used' => 'III/a',
+        ]);
+
+        $this->resolver->applySnapshot($r);
+
+        $r->refresh();
+        $this->assertSame('III/a', $r->grade_used);
+        $this->assertSame('Pangkat Lama', $r->rank_name_used);
+    }
+
+    public function test_snapshot_keeps_old_value_when_rank_cannot_be_determined(): void
+    {
+        $e = $this->employee(); // tanpa riwayat pangkat
+        $r = $this->record($e, ['grade_used' => 'III/a', 'rank_name_used' => 'Pangkat Lama']);
+
+        $resolution = $this->resolver->applySnapshot($r);
+
+        $this->assertTrue($resolution->needsVerification);
+        $this->assertSame('III/a', $r->fresh()->grade_used);
+    }
+}
+
+
+===== .\tests\Feature\PromotionMonitoringTest.php =====
+
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\PromotionStatus;
+use App\Models\Department;
+use App\Models\Employee;
+use App\Models\EmployeeCareerEvent;
+use App\Models\EmployeeRankHistory;
+use App\Models\PromotionRecord;
+use App\Models\User;
+use App\Services\PromotionMonitoringService;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PromotionMonitoringTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(CarbonImmutable::parse('2026-12-30 09:00:00'));
+    }
+
+    private function emp(array $override = []): Employee
+    {
+        $e = Employee::factory()->create(array_merge([
+            'employment_type' => 'PNS', 'employment_status' => 'aktif', 'pns_tmt' => '2018-03-01',
+            'cpns_tmt' => '2017-03-01', 'grade' => 'III/a', 'rank_name' => 'Penata Muda',
+        ], $override));
+        $e->rankHistories()->get()->each->delete(); // mulai tanpa riwayat
+
+        return $e;
+    }
+
+    private function rank(Employee $e, string $grade, string $tmt, string $origin = 'kenaikan_pangkat'): EmployeeRankHistory
+    {
+        return EmployeeRankHistory::forceCreate([
+            'employee_id' => $e->id, 'rank_name' => 'Pangkat '.$grade, 'grade' => $grade,
+            'effective_tmt' => $tmt, 'origin' => $origin,
+        ]);
+    }
+
+    private function plan(Employee $e, string $planned, PromotionStatus $status = PromotionStatus::Direncanakan): PromotionRecord
+    {
+        return PromotionRecord::create(['employee_id' => $e->id, 'planned_tmt' => $planned, 'status' => $status->value]);
+    }
+
+    private function login(): self
+    {
+        return $this->actingAs(User::factory()->create());
+    }
+
+    public function test_guest_is_redirected(): void
+    {
+        $e = $this->emp();
+
+        $this->get(route('promotions.index'))->assertRedirect(route('login'));
+        $this->get(route('employees.promotion.show', $e))->assertRedirect(route('login'));
+        $this->post(route('employees.promotion.store', $e), [])->assertRedirect(route('login'));
+    }
+
+    public function test_index_lists_active_non_pppk_employees_with_facts(): void
+    {
+        $e = $this->emp(['full_name' => 'Pegawai Aktif']);
+        $this->rank($e, 'III/a', '2022-06-01');
+        $this->emp(['full_name' => 'Pegawai PPPK', 'employment_type' => 'PPPK', 'pns_tmt' => null]);
+        $this->emp(['full_name' => 'Pegawai Pensiun', 'employment_status' => 'pensiun']);
+
+        $this->login()->get(route('promotions.index'))
+            ->assertOk()
+            ->assertSee('Pegawai Aktif')
+            ->assertSee('01-06-2022')
+            ->assertSee('4 tahun 6 bulan')
+            ->assertDontSee('Pegawai PPPK')
+            ->assertDontSee('Pegawai Pensiun');
+    }
+
+    public function test_future_dated_rank_history_is_ignored_for_last_tmt(): void
+    {
+        $e = $this->emp();
+        $this->rank($e, 'III/a', '2022-06-01');
+        $this->rank($e, 'III/b', '2030-01-01'); // belum berlaku
+
+        $facts = app(PromotionMonitoringService::class)->facts($e);
+
+        $this->assertSame('2022-06-01', $facts['last_tmt']->toDateString());
+        $this->assertSame('III/a', $facts['grade']);
+    }
+
+    public function test_last_tmt_falls_back_to_master_data_without_history(): void
+    {
+        $e = $this->emp(['rank_tmt' => '2020-04-01']);
+
+        $facts = app(PromotionMonitoringService::class)->facts($e);
+
+        $this->assertSame('2020-04-01', $facts['last_tmt']->toDateString());
+    }
+
+    public function test_longest_in_rank_comes_first_and_missing_tmt_last(): void
+    {
+        $a = $this->emp(['full_name' => 'Pegawai Baru Naik']);
+        $b = $this->emp(['full_name' => 'Pegawai Lama']);
+        $this->emp(['full_name' => 'Pegawai Tanpa TMT']);
+        $this->rank($a, 'III/b', '2025-04-01');
+        $this->rank($b, 'III/a', '2018-03-01', 'awal');
+
+        $this->login()->get(route('promotions.index'))
+            ->assertSeeInOrder(['Pegawai Lama', 'Pegawai Baru Naik', 'Pegawai Tanpa TMT']);
+    }
+
+    public function test_duration_helper(): void
+    {
+        $svc = app(PromotionMonitoringService::class);
+        $to = CarbonImmutable::parse('2026-12-30');
+
+        $this->assertSame('4 tahun 6 bulan', $svc->duration(CarbonImmutable::parse('2022-06-01'), $to));
+        $this->assertSame('2 tahun', $svc->duration(CarbonImmutable::parse('2024-12-30'), $to));
+        $this->assertSame('3 bulan', $svc->duration(CarbonImmutable::parse('2026-09-30'), $to));
+        $this->assertNull($svc->duration(CarbonImmutable::parse('2030-01-01'), $to));
+        $this->assertNull($svc->duration(null, $to));
+    }
+
+    public function test_filters_by_search_grade_and_plan(): void
+    {
+        $a = $this->emp(['full_name' => 'Pegawai Alfa', 'grade' => 'III/a']);
+        $b = $this->emp(['full_name' => 'Pegawai Beta', 'grade' => 'III/b']);
+        $c = $this->emp(['full_name' => 'Pegawai Gama', 'grade' => 'III/b']);
+        $this->plan($b, '2027-04-01');
+        $this->plan($c, '2027-10-01', PromotionStatus::Diproses);
+
+        $this->login();
+        $this->get(route('promotions.index', ['q' => 'Alfa']))->assertSee('Pegawai Alfa')->assertDontSee('Pegawai Beta');
+        $this->get(route('promotions.index', ['grade' => 'iii/B']))
+            ->assertSee('Pegawai Beta')->assertSee('Pegawai Gama')->assertDontSee('Pegawai Alfa');
+        $this->get(route('promotions.index', ['plan' => 'belum_ada']))
+            ->assertSee('Pegawai Alfa')->assertDontSee('Pegawai Beta')->assertDontSee('Pegawai Gama');
+        $this->get(route('promotions.index', ['plan' => 'diproses']))
+            ->assertSee('Pegawai Gama')->assertDontSee('Pegawai Beta');
+    }
+
+    public function test_filters_by_planned_month_year_and_department(): void
+    {
+        $dep = Department::forceCreate(['name' => 'Jurusan Uji']); // sesuaikan bila ada kolom wajib lain
+        $a = $this->emp(['full_name' => 'Pegawai April', 'department_id' => $dep->id]);
+        $b = $this->emp(['full_name' => 'Pegawai Oktober']);
+        $this->plan($a, '2027-04-01');
+        $this->plan($b, '2027-10-01');
+
+        $this->login();
+        $this->get(route('promotions.index', ['month' => 4, 'year' => 2027]))
+            ->assertSee('Pegawai April')->assertDontSee('Pegawai Oktober');
+        $this->get(route('promotions.index', ['department' => $dep->id]))
+            ->assertSee('Pegawai April')->assertDontSee('Pegawai Oktober');
+    }
+
+    public function test_invalid_filters_are_rejected(): void
+    {
+        $this->login();
+
+        $this->get(route('promotions.index', ['plan' => 'ngawur']))->assertSessionHasErrors('plan');
+        $this->get(route('promotions.index', ['month' => 13]))->assertSessionHasErrors('month');
+    }
+
+    public function test_summary_counts_come_from_the_database(): void
+    {
+        $a = $this->emp();
+        $b = $this->emp();
+        $this->emp();
+        $this->emp(['employment_type' => 'PPPK', 'pns_tmt' => null]);
+        $this->plan($a, '2027-04-01');
+        $this->plan($b, '2027-04-01', PromotionStatus::Dibatalkan);
+
+        $s = app(PromotionMonitoringService::class)->summary();
+
+        $this->assertSame(3, $s['total']);
+        $this->assertSame(1, $s['with_plan']);
+        $this->assertSame(2, $s['without_plan']);
+    }
+
+    public function test_plan_is_saved_with_rank_snapshot_and_changes_nothing_else(): void
+    {
+        $e = $this->emp();
+        $this->rank($e, 'III/a', '2022-06-01');
+        $historyCount = EmployeeRankHistory::count();
+        $eventCount = EmployeeCareerEvent::count();
+
+        $this->login()->post(route('employees.promotion.store', $e), [
+            'planned_tmt' => '2027-04-01', 'target_grade' => ' iii / b ', 'target_rank_name' => 'Penata Muda Tk. I', 'notes' => 'rencana awal',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('employees.promotion.show', $e));
+
+        $p = PromotionRecord::firstOrFail();
+        $this->assertSame(PromotionStatus::Direncanakan, $p->status);
+        $this->assertSame('2027-04-01', $p->planned_tmt->toDateString());
+        $this->assertSame('III/a', $p->old_grade);
+        $this->assertSame('III/b', $p->new_grade);
+        $this->assertNull($p->effective_tmt);
+        $this->assertNull($p->sk_number);
+
+        // Belum ada perubahan pangkat, riwayat, atau timeline.
+        $this->assertSame($historyCount, EmployeeRankHistory::count());
+        $this->assertSame($eventCount, EmployeeCareerEvent::count());
+        $this->assertSame('III/a', $e->fresh()->grade);
+    }
+
+    public function test_plan_needs_a_date_after_the_last_rank_tmt(): void
+    {
+        $e = $this->emp();
+        $this->rank($e, 'III/a', '2022-06-01');
+        $this->login();
+
+        $this->post(route('employees.promotion.store', $e), ['planned_tmt' => '2022-06-01'])->assertSessionHasErrors('planned_tmt');
+        $this->post(route('employees.promotion.store', $e), ['planned_tmt' => '2021-01-01'])->assertSessionHasErrors('planned_tmt');
+        $this->post(route('employees.promotion.store', $e), ['planned_tmt' => ''])->assertSessionHasErrors('planned_tmt');
+
+        $this->assertSame(0, PromotionRecord::count());
+    }
+
+    public function test_only_one_open_plan_per_employee_but_closed_ones_do_not_block(): void
+    {
+        $e = $this->emp();
+        $this->rank($e, 'III/a', '2022-06-01');
+        $this->login();
+
+        $this->post(route('employees.promotion.store', $e), ['planned_tmt' => '2027-04-01'])->assertSessionHasNoErrors();
+        $this->post(route('employees.promotion.store', $e), ['planned_tmt' => '2027-10-01'])->assertSessionHasErrors('planned_tmt');
+        $this->assertSame(1, PromotionRecord::count());
+
+        PromotionRecord::query()->update(['status' => PromotionStatus::Dibatalkan->value]);
+        $this->post(route('employees.promotion.store', $e), ['planned_tmt' => '2027-10-01'])->assertSessionHasNoErrors();
+
+        PromotionRecord::whereDate('planned_tmt', '2027-10-01')->update(['status' => PromotionStatus::Selesai->value]);
+        $this->post(route('employees.promotion.store', $e), ['planned_tmt' => '2028-04-01'])->assertSessionHasNoErrors();
+
+        $this->assertSame(3, PromotionRecord::count());
+    }
+
+    public function test_pppk_and_bad_grade_format_are_rejected(): void
+    {
+        $pppk = $this->emp(['employment_type' => 'PPPK', 'pns_tmt' => null]);
+        $e = $this->emp();
+        $this->login();
+
+        $this->post(route('employees.promotion.store', $pppk), ['planned_tmt' => '2027-04-01'])->assertSessionHasErrors('planned_tmt');
+        $this->post(route('employees.promotion.store', $e), ['planned_tmt' => '2027-04-01', 'target_grade' => 'V/a'])->assertSessionHasErrors('target_grade');
+
+        $this->assertSame(0, PromotionRecord::count());
+    }
+
+    public function test_pages_do_not_claim_eligibility(): void
+    {
+        $e = $this->emp(['full_name' => 'Pegawai Netral']);
+        $this->rank($e, 'III/a', '2010-01-01', 'awal'); // sangat lama di pangkat
+        $this->login();
+
+        $this->get(route('promotions.index'))
+            ->assertOk()
+            ->assertSee('tidak menyimpulkan kelayakan')
+            ->assertDontSee('Memenuhi syarat')
+            ->assertDontSee('Layak');
+        $this->get(route('employees.promotion.show', $e))->assertOk()->assertDontSee('Memenuhi syarat');
+    }
+
+    public function test_employee_page_shows_facts_history_plans_and_form_rules(): void
+    {
+        $e = $this->emp(['full_name' => 'Pegawai Halaman']);
+        $this->rank($e, 'III/a', '2018-03-01', 'awal');
+        $this->rank($e, 'III/b', '2022-06-01');
+        $this->login();
+
+        $this->get(route('employees.promotion.show', $e))
+            ->assertOk()
+            ->assertSee('Catat rencana kenaikan pangkat')
+            ->assertSee('III/b')
+            ->assertSee('01-06-2022')
+            ->assertSeeInOrder(['III/b', 'III/a']); // riwayat terbaru dulu
+
+        $this->plan($e, '2027-04-01');
+        $this->get(route('employees.promotion.show', $e))
+            ->assertDontSee('Catat rencana kenaikan pangkat')
+            ->assertSee('Sudah ada rencana yang masih berjalan');
+
+        $pppk = $this->emp(['employment_type' => 'PPPK', 'pns_tmt' => null]);
+        $this->get(route('employees.promotion.show', $pppk))->assertSee('PPPK tidak dicatat');
+    }
+
+    public function test_sidebar_links_to_the_promotion_page(): void
+    {
+        $this->login()->get(route('employees.index'))->assertSee(route('promotions.index'), false);
+    }
+}
+
+
+===== .\tests\Feature\TimelineEventDetailTest.php =====
+
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Employee;
+use App\Models\EmployeeCareerEvent;
+use App\Models\EmployeeRankHistory;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TimelineEventDetailTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function employeeWithRank(): array
+    {
+        $e = Employee::factory()->create([
+            'employment_type' => 'PNS', 'cpns_tmt' => '2018-01-01', 'pns_tmt' => '2019-03-01',
+        ]);
+        $h = EmployeeRankHistory::forceCreate([
+            'employee_id' => $e->id, 'rank_name' => 'Penata Muda', 'grade' => 'III/a',
+            'effective_tmt' => '2019-03-01', 'origin' => 'awal',
+        ]);
+
+        return [$e, EmployeeCareerEvent::where('rank_history_id', $h->id)->firstOrFail()];
+    }
+
+    public function test_guest_is_redirected_to_login(): void
+    {
+        [$e, $event] = $this->employeeWithRank();
+
+        $this->get(route('employees.timeline.event', [$e->id, $event->id]))
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_detail_shows_event_data_and_source_link(): void
+    {
+        [$e, $event] = $this->employeeWithRank();
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('employees.timeline.event', [$e->id, $event->id]))
+            ->assertOk()
+            ->assertSee($event->title)
+            ->assertSee('III/a')
+            ->assertSee('01-03-2019')
+            ->assertSee(route('employees.show', ['employee' => $e->id, 'tab' => 'riwayat']), false);
+    }
+
+    public function test_master_event_has_no_source_button(): void
+    {
+        [$e] = $this->employeeWithRank();
+        $cpns = EmployeeCareerEvent::where('employee_id', $e->id)->where('category', 'cpns')->firstOrFail();
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('employees.timeline.event', [$e->id, $cpns->id]))
+            ->assertOk()
+            ->assertSee('data induk pegawai');
+    }
+
+    public function test_event_of_another_employee_returns_404(): void
+    {
+        [$a, $eventA] = $this->employeeWithRank();
+        $b = Employee::factory()->create();
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('employees.timeline.event', [$b->id, $eventA->id]))
+            ->assertNotFound();
+    }
+
+    public function test_timeline_page_links_each_item_to_its_detail(): void
+    {
+        [$e, $event] = $this->employeeWithRank();
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('employees.timeline', $e))
+            ->assertOk()
+            ->assertSee(route('employees.timeline.event', [$e->id, $event->id]), false);
+    }
+
+    public function test_create_employee_route_is_not_swallowed_by_show_route(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('employees.create'))
+            ->assertOk();
+    }
+}
+
+
+===== .\tests\Feature\TimelinePrintTest.php =====
+
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Employee;
+use App\Models\EmployeeRankHistory;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TimelinePrintTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function employee(): Employee
+    {
+        $e = Employee::factory()->create([
+            'employment_type' => 'PNS', 'cpns_tmt' => '2018-01-01', 'pns_tmt' => '2019-03-01',
+        ]);
+        EmployeeRankHistory::forceCreate([
+            'employee_id' => $e->id, 'rank_name' => 'Penata Muda', 'grade' => 'III/a',
+            'effective_tmt' => '2019-03-01', 'origin' => 'kenaikan_pangkat',
+        ]);
+
+        return $e;
+    }
+
+    public function test_guest_is_redirected_to_login(): void
+    {
+        $e = $this->employee();
+
+        $this->get(route('employees.timeline.print', $e))->assertRedirect(route('login'));
+        $this->get(route('employees.timeline.pdf', $e))->assertRedirect(route('login'));
+    }
+
+    public function test_print_page_shows_employee_and_all_events(): void
+    {
+        $e = $this->employee();
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('employees.timeline.print', $e))
+            ->assertOk()
+            ->assertSee('Riwayat Karier Pegawai')
+            ->assertSee($e->full_name)
+            ->assertSee($e->nip)
+            ->assertSee('Pengangkatan sebagai CPNS')
+            ->assertSee('Kenaikan pangkat menjadi');
+    }
+
+    public function test_print_page_respects_category_filter(): void
+    {
+        $e = $this->employee();
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('employees.timeline.print', ['employee' => $e->id, 'category' => 'pangkat']))
+            ->assertOk()
+            ->assertSee('Kenaikan pangkat menjadi')
+            ->assertDontSee('Pengangkatan sebagai CPNS');
+    }
+
+    public function test_print_page_respects_year_filter_and_shows_empty_state(): void
+    {
+        $e = $this->employee();
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('employees.timeline.print', ['employee' => $e->id, 'year' => 2000]))
+            ->assertOk()
+            ->assertSee('Tidak ada peristiwa untuk filter ini.');
+    }
+
+    public function test_print_page_respects_order(): void
+    {
+        $e = $this->employee();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('employees.timeline.print', ['employee' => $e->id, 'order' => 'asc']))
+            ->assertSeeInOrder(['Pengangkatan sebagai CPNS', 'Pengangkatan sebagai PNS']);
+
+        $this->actingAs($user)
+            ->get(route('employees.timeline.print', ['employee' => $e->id, 'order' => 'desc']))
+            ->assertSeeInOrder(['Pengangkatan sebagai PNS', 'Pengangkatan sebagai CPNS']);
+    }
+
+    public function test_invalid_filter_is_rejected(): void
+    {
+        $e = $this->employee();
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('employees.timeline.print', ['employee' => $e->id, 'category' => 'ngawur']))
+            ->assertSessionHasErrors('category');
+    }
+
+    public function test_pdf_is_downloaded_as_real_pdf(): void
+    {
+        if (! class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
+            $this->markTestSkipped('DomPDF belum terpasang.');
+        }
+
+        $e = $this->employee();
+
+        $response = $this->actingAs(User::factory()->create())
+            ->get(route('employees.timeline.pdf', $e));
+
+        $response->assertOk();
+        $this->assertStringContainsString('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('attachment', $response->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+    }
+}
+
