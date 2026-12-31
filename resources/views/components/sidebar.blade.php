@@ -7,7 +7,7 @@
         ['KGB', 'kgb.index', ['kgb.*', 'employees.kgb.*'], null],
         ['Kenaikan Pangkat', 'promotions.index', ['promotions.*', 'employees.promotion.*'], null],
         ['Kenaikan Jabatan', null, [], 'Hari 26-27'],
-        ['Pensiun', null, [], 'Hari 28-29'],
+        ['Pensiun', 'retirement.index', ['retirement.*'], 'Hari 28-29'],
         ['Dokumen', 'employees.index', ['employees.documents.*'], 'Pilih pegawai dulu'],
         ['Laporan', null, [], 'Hari 32-33'],
         ['Pengaturan', null, [], 'Menyusul'],

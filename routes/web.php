@@ -134,4 +134,25 @@ Route::middleware('auth')->group(function () {
         Route::delete('/kenaikan-jabatan/formasi/{need}', 'destroyNeed')->name('positions.needs.destroy');
         Route::get('/pegawai/{employee}/jabatan', 'show')->whereNumber('employee')->name('employees.position.show');
     });
+
+    Route::controller(\App\Http\Controllers\FunctionalPositionController::class)->group(function () {
+    Route::get('/kenaikan-jabatan/persyaratan', 'requirements')->name('jabatan.requirements.index');
+    Route::post('/kenaikan-jabatan/persyaratan', 'storeRequirement')->name('jabatan.requirements.store');
+    Route::post('/kenaikan-jabatan/persyaratan/{requirement}', 'toggleRequirement')->name('jabatan.requirements.toggle');
+
+    Route::prefix('/pegawai/{employee}/jabatan')->name('employees.jabatan.')->whereNumber(['employee', 'record'])->group(function () {
+            Route::post('/', 'store')->name('store');
+            Route::get('/{record}', 'show')->name('show');
+            Route::put('/{record}', 'update')->name('update');
+            Route::post('/{record}/status', 'status')->name('status');
+            Route::post('/{record}/checklist', 'checklist')->name('checklist');
+            Route::post('/{record}/selesai', 'finalize')->name('finalize');
+        });
+    });
+
+    Route::controller(\App\Http\Controllers\RetirementController::class)->group(function () {
+        Route::get('/pensiun', 'index')->name('retirement.index');
+        Route::post('/pensiun/{employee}/terapkan', 'apply')->whereNumber('employee')->name('retirement.apply');
+        Route::post('/pensiun/{employee}/kontrak', 'contract')->whereNumber('employee')->name('retirement.contract');
+    });
 });

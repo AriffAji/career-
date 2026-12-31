@@ -52,6 +52,9 @@ class EmployeeCareerEvent extends Model
     /** Tautan ke data asal peristiwa, bila ada. Sumber modul lain ditambahkan di Hari 14. */
     public function sourceUrl(): ?string
     {
+        if ($this->functional_position_record_id) {
+            return route('employees.jabatan.show', [$this->employee_id, $this->functional_position_record_id]);
+        }
         if ($this->promotion_record_id) {
             return route('employees.promotion.record.show', [$this->employee_id, $this->promotion_record_id]);
         }
@@ -67,6 +70,7 @@ class EmployeeCareerEvent extends Model
     {
         return match (true) {
             (bool) $this->promotion_record_id => 'Pengurusan kenaikan pangkat',
+            (bool) $this->functional_position_record_id => 'Pengurusan kenaikan jabatan',
             (bool) $this->rank_history_id => 'Riwayat pangkat',
             (bool) $this->position_history_id => 'Riwayat jabatan',
             (bool) $this->education_id => 'Data pendidikan',
