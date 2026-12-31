@@ -155,4 +155,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/pensiun/{employee}/terapkan', 'apply')->whereNumber('employee')->name('retirement.apply');
         Route::post('/pensiun/{employee}/kontrak', 'contract')->whereNumber('employee')->name('retirement.contract');
     });
+
+    Route::controller(\App\Http\Controllers\RetirementRecordController::class)
+    ->prefix('/pegawai/{employee}/pensiun')->name('employees.retirement.')->whereNumber('employee')->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::post('/', 'start')->name('start');
+        Route::put('/', 'update')->name('update');
+        Route::post('/status', 'status')->name('status');
+        Route::post('/checklist', 'checklist')->name('checklist');
+        Route::post('/selesai', 'finalize')->name('finalize');
+    });
 });

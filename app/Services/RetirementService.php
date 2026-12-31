@@ -11,6 +11,10 @@ class RetirementService
     /** @return array{date: ?\Carbon\CarbonInterface, basis: string, ended: bool} */
     public function estimate(Employee $e): array
     {
+        $sk = \App\Models\RetirementRecord::where('employee_id', $e->id)->where('status', 'selesai')->latest('id')->first();
+        if ($sk) {
+            return ['date' => $sk->effective_tmt, 'basis' => 'SK pensiun', 'ended' => true];
+        }
         if ($e->employment_type === 'PPPK') {
             return $this->contract($e);
         }

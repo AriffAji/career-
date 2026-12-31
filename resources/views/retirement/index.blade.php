@@ -34,6 +34,7 @@
                     </td>
                     <td class="px-4 py-3">{{ $e->retirement_date?->format('d-m-Y') ?? '-' }}</td>
                     <td class="px-4 py-3">
+                        <a href="{{ route('employees.retirement.show', $e) }}" class="block underline mb-1">Urus pensiun</a>
                         @if ($e->employment_type === 'PPPK')
                             @if ($due && ! $r['ended'])
                                 <form method="POST" action="{{ route('retirement.contract', $e) }}" onsubmit="return confirm('Keputusan ini tidak bisa diubah. Lanjutkan?')">
@@ -55,5 +56,13 @@
             @endforelse
         </tbody>
     </table>
+</div>
+<div class="bg-white rounded-xl border border-slate-200 p-6 mt-4 text-sm">
+    <h3 class="font-semibold mb-2">Riwayat pensiun</h3>
+    @forelse (\App\Models\RetirementRecord::with('employee')->where('status', 'selesai')->orderByDesc('effective_tmt')->get() as $h)
+        <a class="block underline py-1" href="{{ route('employees.retirement.show', $h->employee) }}">{{ $h->employee->full_name }} · TMT {{ $h->effective_tmt->format('d-m-Y') }}</a>
+    @empty
+        <p class="text-slate-500">Belum ada.</p>
+    @endforelse
 </div>
 @endsection

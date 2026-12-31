@@ -16,6 +16,13 @@ use Illuminate\Support\Facades\Artisan;
 
 \Illuminate\Support\Facades\Schedule::command('jabatan:terapkan')->dailyAt('06:00');
 
+\Illuminate\Support\Facades\Artisan::command('pensiun:terapkan', function (\App\Services\RetirementProcessService $service) {
+    \App\Models\RetirementRecord::where('status', 'selesai')->whereNull('applied_at')
+        ->get()->each(fn ($r) => $service->apply($r));
+});
+
+\Illuminate\Support\Facades\Schedule::command('pensiun:terapkan')->dailyAt('06:00');
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
