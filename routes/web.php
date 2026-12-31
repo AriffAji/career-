@@ -126,4 +126,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/', 'store')->name('store');
             Route::post('/{requirement}/aktif', 'toggle')->whereNumber('requirement')->name('toggle');
         });
+
+    Route::controller(\App\Http\Controllers\PositionController::class)->group(function () {
+        Route::get('/kenaikan-jabatan', 'index')->name('positions.index');
+        Route::get('/kenaikan-jabatan/formasi', 'needs')->name('positions.needs');
+        Route::post('/kenaikan-jabatan/formasi', 'storeNeed')->name('positions.needs.store');
+        Route::delete('/kenaikan-jabatan/formasi/{need}', 'destroyNeed')->name('positions.needs.destroy');
+        Route::get('/pegawai/{employee}/jabatan', 'show')->whereNumber('employee')->name('employees.position.show');
+    });
 });
